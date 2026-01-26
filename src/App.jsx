@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { useWeather } from './hooks/useWeather';
+import { SearchBar } from './components/SearchBar';
+import { FavoritesGrid } from './components/FavoritesGrid';
+import { WeatherHero } from './components/WeatherHero';
+import { ForecastChart } from './components/ForecastChart';
+import { WeeklyForecast } from './components/WeeklyForecast'; // New Component
+import { CloudSun, Loader2, Globe } from 'lucide-react';
+import logo from './assets/logo.jpg';
+import './App.css';
+
+// I18N DICTIONARY
+const DICTIONARY = {
+  EN: {
+    current: "Current Weather",
+    forecast: "Advanced Forecast",
+    wind: "Wind",
+    humidity: "Humidity",
+    feels_like: "Feels Like",
+    loading: "Scanning Atmosphere...",
+    select_city: "Select a city to begin analysis",
+    seven_day: "7-Day Triple-Check",
+    day: "Day",
+    precip: "Precip",
+    celsius: "Celsius",
+    fahrenheit: "Fahrenheit",
+    kelvin: "Kelvin"
+  },
+  ES: {
+    current: "Clima Actual",
+    forecast: "Pronóstico Avanzado",
+    wind: "Viento",
+    humidity: "Humedad",
+    feels_like: "Sensación",
+    loading: "Escaneando Atmósfera...",
+    select_city: "Selecciona una ciudad para analizar",
+    seven_day: "Triple Chequeo 7 Días",
+    day: "Día",
+    precip: "Precip",
+    celsius: "Celsius",
+    fahrenheit: "Fahrenheit",
+    kelvin: "Kelvin"
+  },
+  FR: {
+    current: "Météo Actuelle",
+    forecast: "Prévisions Avancées",
+    wind: "Vent",
+    humidity: "Humidité",
+    feels_like: "Ressenti",
+    loading: "Scan de l'Atmosphère...",
+    select_city: "Sélectionnez une ville",
+    seven_day: "Contrôle Triple 7 Jours",
+    day: "Jour",
+    precip: "Précip",
+    celsius: "Celsius",
+    fahrenheit: "Fahrenheit",
+    kelvin: "Kelvin"
+  },
+  DE: {
+    current: "Aktuelles Wetter",
+    forecast: "Erweiterte Vorhersage",
+    wind: "Wind",
+    humidity: "Feuchtigkeit",
+    feels_like: "Gefühlt",
+    loading: "Atmosphäre scannen...",
+    select_city: "Stadt auswählen",
+    seven_day: "7-Tage-Triple-Check",
+    day: "Tag",
+    precip: "Niederschlag",
+    celsius: "Celsius",
+    fahrenheit: "Fahrenheit",
+    kelvin: "Kelvin"
+  }
+};
+
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+
+// ... imports ...
+
+function App() {
+  const { currentCity, weatherData, loading, error, recentLocations, searchCity, loadWeather, removeFromHistory } = useWeather();
+  const [lang, setLang] = useState('EN');
+  const t = DICTIONARY[lang];
+
+  return (
+    <div className="app-container min-h-screen bg-body-gradient text-white font-sans selection:bg-cyan-500/30">
+
+      {/* V7.0 CONTAINER: Centered & Max-Width - LINEAR STACK */}
+      <div className="max-w-7xl mx-auto px-4 md:px-8 w-full flex flex-col gap-12 py-10">
+
+        {/* 1. HEADER (Already Distributed) */}
+        <Header lang={lang} setLang={setLang} t={t} />
+
+        {/* 2. CENTRALIZED SEARCH BAR */}
+        <div className="w-full flex justify-center">
+          <div className="w-full max-w-2xl text-center">
+            <SearchBar
+              onSearch={searchCity}
+              onSelect={loadWeather}
+              recentLocations={recentLocations}
+            />
+          </div>
+        </div>
+
+        {/* 3. FAVORITES RIBBON (Horizontal Scroll / Wrap) */}
+        <div className="w-full">
+          <FavoritesGrid
+            locations={recentLocations}
+            onSelect={loadWeather}
+            onRemove={removeFromHistory}
+          />
+        </div>
+
+        {/* MAIN CONTENT STACK */}
+        <main className="w-full flex flex-col gap-8 max-w-5xl mx-auto">
+
+          {/* 4. HERO SECTION */}
+          <div className="weather-hero-section w-full">
+            {loading && (
+              <div className="glass-card flex flex-col items-center justify-center gap-4" style={{ minHeight: '300px' }}>
+                <Loader2 className="animate-spin text-cyan" size={48} />
+                <span className="tracking-widest text-sm uppercase text-cyan">{t.loading}</span>
+              </div>
+            )}
+
+            {error && (
+              <div className="glass-card" style={{ borderColor: 'red', color: '#ffaaaa' }}>
+                {error}
+              </div>
+            )}
+
+            {!loading && !weatherData && !error && (
+              <div className="glass-card flex flex-col items-center justify-center text-white" style={{ minHeight: '300px', opacity: 0.5 }}>
+                <p className="uppercase tracking-widest">{t.select_city}</p>
+              </div>
+            )}
+
+            {!loading && weatherData && currentCity && (
+              <WeatherHero
+                current={weatherData.current}
+                daily={weatherData.daily}
+                city={currentCity}
+                t={t}
+              />
+            )}
+          </div>
+
+          {/* 5. CHART */}
+          {!loading && weatherData && (
+            <ForecastChart weatherData={weatherData} t={t} />
+          )}
+
+          {/* 6. WEEKLY FORECAST (Card Grid) */}
+          {!loading && weatherData && (
+            <WeeklyForecast daily={weatherData.daily} t={t} />
+          )}
+
+        </main>
+
+        {/* 7. FOOTER */}
+        <Footer />
+
+      </div> {/* End Max-Width Container */}
+    </div>
+  );
+}
+
+export default App;

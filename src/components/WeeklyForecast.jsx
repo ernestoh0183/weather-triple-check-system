@@ -1,0 +1,93 @@
+import { getWeatherStatus } from '../utils/weatherCodes';
+
+export function WeeklyForecast({ daily, t }) {
+    if (!daily || !daily.time) return null;
+
+    // Process data for 7 days (Skip index 0 which is Yesterday due to past_days: 1)
+    const days = daily.time.slice(1).map((dateStr, idx) => {
+        const i = idx + 1; // Offset index to match original arrays
+
+        const date = new Date(dateStr + 'T00:00');
+        // Format: "Mon 1/26/26" or "Today (Sat) 1/24/26"
+
+        const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+        const numericDate = date.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: '2-digit' });
+
+        let label = `${dayName} ${numericDate}`;
+        if (idx === 0) label = `Today (${dayName}) ${numericDate}`; // idx 0 of the SLICED array is Today
+
+        // Celsius (rounded)
+        const maxC = Math.round(daily.temperature_2m_max[i]);
+        const minC = Math.round(daily.temperature_2m_min[i]);
+
+        // Fahrenheit
+        const maxF = Math.round((maxC * 9 / 5) + 32);
+        const minF = Math.round((minC * 9 / 5) + 32);
+
+        // Kelvin
+        const maxK = Math.round(maxC + 273.15);
+        const minK = Math.round(minC + 273.15);
+
+        const code = daily.weathercode[i];
+        const status = getWeatherStatus(code);
+        const precipProb = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : 0;
+
+        // Smart Precip Icon Logic
+        let precipIcon = '💧';
+        if ([71, 73, 75, 77, 85, 86].includes(code)) precipIcon = '❄️';
+        if ([95, 96, 99].includes(code)) precipIcon = '⚡';
+
+        return { label, maxC, minC, maxF, minF, maxK, minK, status, precipProb, precipIcon };
+    });
+
+    return (
+        <div className="w-full mt-8">
+            <h3 className="text-cyan text-xs font-bold uppercase tracking-widest mb-4">{t?.seven_day || "7-Day Triple-Check"}</h3>
+
+            {/* CARD GRID CONTAINER */}
+            <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-3 pb-4 snap-x hide-scrollbar">
+                {days.map((day, idx) => (
+                    <div
+                        key={idx}
+                        className="glass-card px-2 py-4 flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/5 min-w-[110px] lg:min-w-0 snap-center hover:bg-white/10 transition-colors"
+                    >
+                        {/* TOP: DAY */}
+                        <div className="text-center">
+                            <p className="text-white font-bold uppercase text-sm">{day.label.split(' ')[0]}</p>
+                            <p className="text-white/40 text-[10px] font-mono">{day.label.split(' ').slice(1).join(' ')}</p>
+                        </div>
+
+                        {/* MIDDLE: ICON & PRECIP */}
+                        <div className="flex flex-col items-center gap-1 my-1">
+                            <span className="text-4xl drop-shadow-glow">{day.status.icon}</span>
+                            {day.precipProb > 0 && (
+                                <span className="text-cyan text-xs font-bold bg-cyan-900/30 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                                    {day.precipIcon} {day.precipProb}%
+                                </span>
+                            )}
+                        </div>
+
+                        {/* BOTTOM: TRIPLE STACK (Clean) */}
+                        <div className="w-full flex flex-col gap-1 mt-auto border-t border-white/5 pt-2 text-center">
+
+                            {/* Celsius (Cyan) */}
+                            <div className="text-sm font-mono font-bold text-cyan tracking-tight">
+                                {day.maxC}° <span className="opacity-40 text-xs">/</span> <span className="opacity-70">{day.minC}°</span>
+                            </div>
+
+                            {/* Fahrenheit (White/Red) */}
+                            <div className="text-sm font-mono font-bold text-[#FF6B6B] tracking-tight">
+                                {day.maxF}° <span className="opacity-40 text-white text-xs">/</span> <span className="opacity-70">{day.minF}°</span>
+                            </div>
+
+                            {/* Kelvin (Amber) */}
+                            <div className="text-sm font-mono font-bold text-amber tracking-tight">
+                                {day.maxK} <span className="opacity-40 text-white text-xs">/</span> <span className="opacity-70">{day.minK}</span>
+                            </div>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}

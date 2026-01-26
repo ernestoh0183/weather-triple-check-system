@@ -1,0 +1,21 @@
+{
+  "name": "Weather Triple-Check | Rodrigo.us",
+  "short_name": "Triple-Check",
+  "description": "Professional weather dashboard showing Celsius, Fahrenheit, and Kelvin simultaneously.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#00205B",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

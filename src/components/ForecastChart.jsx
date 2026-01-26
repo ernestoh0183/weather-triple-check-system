@@ -1,0 +1,216 @@
+import { useState } from 'react';
+import { Line } from 'react-chartjs-2';
+import {
+    Chart as ChartJS,
+    CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler
+} from 'chart.js';
+
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
+
+import { getWeatherStatus } from '../utils/weatherCodes';
+
+export function ForecastChart({ weatherData, t }) {
+    // State Controls
+    const [toggles, setToggles] = useState({ c: true, f: true, k: false });
+    const [range, setRange] = useState(24); // 6, 12, 24 hours
+
+    if (!weatherData) return null;
+
+    // Pivot Logic: Center on Current Time
+    const currentIsoTime = weatherData.current.time; // "2024-01-..T..:00"
+    const hourlyTimes = weatherData.hourly.time;
+
+    // Find index of current hour
+    let currIdx = hourlyTimes.indexOf(currentIsoTime);
+
+    // Fallback: finding closest if exact string match fails
+    if (currIdx === -1) {
+        const nowStr = new Date().toISOString().slice(0, 13);
+        currIdx = hourlyTimes.findIndex(t => t.startsWith(nowStr));
+    }
+
+    // If absolutely failed, default to middle (e.g. 24h in)
+    if (currIdx === -1) currIdx = 24;
+
+    // Calculate Slice Window
+    const halfRange = Math.round(range / 2);
+    let startIdx = currIdx - halfRange;
+    let endIdx = currIdx + halfRange;
+
+    // Safety Clamping
+    if (startIdx < 0) {
+        endIdx += Math.abs(startIdx);
+        startIdx = 0;
+    }
+    if (endIdx > hourlyTimes.length) {
+        startIdx -= (endIdx - hourlyTimes.length);
+        endIdx = hourlyTimes.length;
+        if (startIdx < 0) startIdx = 0;
+    }
+
+    const hourlyData = weatherData.hourly;
+
+    // Arrays for mapping
+    const times = hourlyData.time.slice(startIdx, endIdx);
+    const tempsC = hourlyData.temperature_2m.slice(startIdx, endIdx);
+
+    // Robust access for Precip & WeatherCodes (Open-Meteo keys can be tricky)
+    const rawPrecip = hourlyData.precipitation_probability || hourlyData.precipitation_probability_2m || [];
+    const rawCodes = hourlyData.weather_code || hourlyData.weathercode || [];
+
+    const precipProbs = rawPrecip.length > 0 ? rawPrecip.slice(startIdx, endIdx) : new Array(times.length).fill(0);
+    const weatherCodes = rawCodes.length > 0 ? rawCodes.slice(startIdx, endIdx) : new Array(times.length).fill(0);
+
+    const hours = times.map(t => {
+        const d = new Date(t);
+        return d.getHours() + ':00';
+    });
+
+    // Build Datasets
+    const datasets = [];
+
+    // Celsius (Cyan #5BC0DE)
+    if (toggles.c) {
+        datasets.push({
+            label: '°C',
+            data: tempsC,
+            borderColor: '#5BC0DE',
+            backgroundColor: 'rgba(91, 192, 222, 0.1)',
+            fill: true,
+            tension: 0.4,
+            pointRadius: 3,
+            yAxisID: 'y'
+        });
+    }
+
+    // Fahrenheit (High Contrast Red/Orange #FF6B6B)
+    if (toggles.f) {
+        datasets.push({
+            label: '°F',
+            data: tempsC.map(c => (c * 9 / 5) + 32),
+            borderColor: '#FF6B6B',
+            backgroundColor: 'transparent',
+            borderDash: [5, 5],
+            fill: false,
+            tension: 0.4,
+            pointRadius: 3,
+            yAxisID: 'y' // Share left axis with Celsius
+        });
+    }
+
+    // Kelvin (Yellow #FCD34D)
+    if (toggles.k) {
+        datasets.push({
+            label: 'K',
+            data: tempsC.map(c => c + 273.15),
+            borderColor: '#FCD34D',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.4,
+            pointRadius: 0,
+            yAxisID: 'y1' // Use dedicated right axis
+        });
+    }
+
+    const chartData = {
+        labels: hours,
+        datasets: datasets
+    };
+
+    const chartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        interaction: { mode: 'index', intersect: false },
+        layout: { padding: { left: 10, right: 10, bottom: 0 } },
+        scales: {
+            x: {
+                grid: { color: 'rgba(255,255,255,0.02)', drawTicks: false },
+                ticks: { color: 'rgba(255,255,255,0.5)', font: { family: 'monospace' } },
+            },
+            y: {
+                display: toggles.c || toggles.f, // Show left axis if C or F is active
+                position: 'left',
+                grid: { color: 'rgba(255,255,255,0.02)' },
+                ticks: { color: '#5BC0DE', callback: (val) => val + '°' } // Show degree symbol
+            },
+            y1: {
+                display: toggles.k,
+                position: 'right',
+                grid: { drawOnChartArea: false }, // Keep grid clean (independent)
+                ticks: { color: '#FCD34D', callback: (val) => val + 'K' } // Show K symbol
+            }
+        }
+    };
+
+    return (
+        <div className="glass-card">
+            <div className="chart-header-row">
+                <h3 className="text-cyan text-xs font-bold uppercase tracking-widest">{t?.forecast || "Advanced Forecast"}</h3>
+
+                {/* CONTROLS */}
+                <div className="flex flex-wrap gap-4 items-center justify-end font-mono">
+
+                    {/* Unit Toggles (Cyber Pills) */}
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => setToggles({ ...toggles, c: !toggles.c })}
+                            className={`chart-btn ${toggles.c ? 'c-active' : ''}`}
+                        >
+                            {t?.celsius?.toUpperCase() || "CELSIUS"}
+                        </button>
+                        <button
+                            onClick={() => setToggles({ ...toggles, f: !toggles.f })}
+                            className={`chart-btn ${toggles.f ? 'f-active' : ''}`}
+                        >
+                            {t?.fahrenheit?.toUpperCase() || "FAHRENHEIT"}
+                        </button>
+                        <button
+                            onClick={() => setToggles({ ...toggles, k: !toggles.k })}
+                            className={`chart-btn ${toggles.k ? 'k-active' : ''}`}
+                        >
+                            {t?.kelvin?.toUpperCase() || "KELVIN"}
+                        </button>
+                    </div>
+
+                    {/* Time Range (Segmented Control) */}
+                    <div className="range-btn-group">
+                        {[6, 12, 24].map(r => (
+                            <button
+                                key={r}
+                                onClick={() => setRange(r)}
+                                className={`range-btn ${range === r ? 'active' : ''}`}
+                            >
+                                {r}H
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* CHART AREA */}
+            <div style={{ width: '100%', height: '384px' }}> {/* h-96 equivalent */}
+                <Line data={chartData} options={chartOptions} />
+            </div>
+
+            {/* PRECIPITATION STRIP (X-AXIS EXTENSION) */}
+            <div className="flex w-full mt-4 border-t border-white/5 pt-2 overflow-hidden px-[10px]">
+                {/* px-[10px] matches chart layout padding */}
+                {weatherCodes.map((code, i) => {
+                    const status = getWeatherStatus(code);
+                    const prob = precipProbs[i];
+                    return (
+                        <div key={i} className="flex-1 flex flex-col items-center justify-start text-[10px] text-white/50 gap-1">
+                            <span className="text-lg" title={status.label}>{status.icon}</span>
+                            {prob > 0 ? (
+                                <span className="text-cyan-300 font-mono font-bold leading-none">{prob}%</span>
+                            ) : (
+                                <span className="opacity-0">-</span>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
