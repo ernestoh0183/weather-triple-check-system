@@ -87,10 +87,11 @@ function App() {
   const t = DICTIONARY[lang];
 
   return (
-    <div className="app-container min-h-screen bg-body-gradient text-white font-sans selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-body-gradient text-white font-sans selection:bg-cyan-500/30 flex justify-center overflow-x-hidden">
 
       {/* V7.0 CONTAINER: Centered & Max-Width - LINEAR STACK */}
-      <div className="max-w-7xl mx-auto px-4 md:px-8 w-full flex flex-col gap-12 py-10">
+      {/* Added mx-auto, px-4, w-full, max-w-7xl to guarantees centering */}
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 py-8">
 
         {/* 1. HEADER (Logo & Language) */}
         <Header lang={lang} setLang={setLang} t={t} />

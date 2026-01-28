@@ -13,14 +13,16 @@ import { getWeatherStatus } from '../utils/weatherCodes';
  * ForecastChart Component
  * Visualizes the hourly temperature forecast with an interactive Chart.js line graph.
  * Features:
+ * features:
  * - Dynamic Time Range (6h, 12h, 24h)
  * - Unit Toggles (C, F, K) can be overlayed
  * - X-Axis Extension strip for precipitation and weather icons
+ * - Mobile Optimized: Horizontal scroll container (1200px min-width) prevents data cramping.
  */
 export function ForecastChart({ weatherData, t }) {
     // State Controls
     const [toggles, setToggles] = useState({ c: true, f: true, k: false });
-    const [range, setRange] = useState(24); // 6, 12, 24 hours
+    const [range, setRange] = useState(12); // 6, 12, 24 hours
 
     if (!weatherData) return null;
 
@@ -196,28 +198,36 @@ export function ForecastChart({ weatherData, t }) {
                 </div>
             </div>
 
-            {/* CHART AREA */}
-            <div style={{ width: '100%', height: '384px' }}> {/* h-96 equivalent */}
-                <Line data={chartData} options={chartOptions} />
-            </div>
+            {/* SCROLLABLE WRAPPER FOR MOBILE */}
+            {/* SCROLLABLE WRAPPER FOR MOBILE */}
+            <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
 
-            {/* PRECIPITATION STRIP (X-AXIS EXTENSION) */}
-            <div className="flex w-full mt-4 border-t border-white/5 pt-2 overflow-hidden px-[10px]">
-                {/* px-[10px] matches chart layout padding */}
-                {weatherCodes.map((code, i) => {
-                    const status = getWeatherStatus(code);
-                    const prob = precipProbs[i];
-                    return (
-                        <div key={i} className="flex-1 flex flex-col items-center justify-start text-[10px] text-white/50 gap-1">
-                            <span className="text-lg" title={status.label}>{status.icon}</span>
-                            {prob > 0 ? (
-                                <span className="text-cyan-300 font-mono font-bold leading-none">{prob}%</span>
-                            ) : (
-                                <span className="opacity-0">-</span>
-                            )}
-                        </div>
-                    );
-                })}
+                {/* Contenedor Interior: Fuerza el ancho mínimo */}
+                <div className="min-w-[1200px] h-64 md:h-96 md:min-w-full">
+
+                    {/* CHART AREA */}
+                    <div style={{ width: '100%', height: '100%' }}>
+                        <Line data={chartData} options={chartOptions} />
+                    </div>
+
+                    {/* PRECIPITATION STRIP (X-AXIS EXTENSION) */}
+                    <div className="flex w-full mt-4 border-t border-white/5 pt-2 overflow-hidden px-[10px]">
+                        {weatherCodes.map((code, i) => {
+                            const status = getWeatherStatus(code);
+                            const prob = precipProbs[i];
+                            return (
+                                <div key={i} className="flex-1 flex flex-col items-center justify-start text-[10px] text-white/50 gap-1">
+                                    <span className="text-lg" title={status.label}>{status.icon}</span>
+                                    {prob > 0 ? (
+                                        <span className="text-cyan-300 font-mono font-bold leading-none">{prob}%</span>
+                                    ) : (
+                                        <span className="opacity-0">-</span>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
         </div>
     );

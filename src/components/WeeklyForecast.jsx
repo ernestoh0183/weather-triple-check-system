@@ -56,11 +56,12 @@ export function WeeklyForecast({ daily, t }) {
             <h3 className="text-cyan text-xs font-bold uppercase tracking-widest mb-4">{t?.seven_day || "7-Day Triple-Check"}</h3>
 
             {/* CARD GRID CONTAINER: Horizontal scroll on mobile, grid on desktop */}
-            <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-3 pb-4 snap-x hide-scrollbar">
+            {/* Added custom-scrollbar and increased min-w to prevent cramping */}
+            <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-4 pb-4 snap-x custom-scrollbar">
                 {days.map((day, idx) => (
                     <div
                         key={idx}
-                        className="glass-card px-2 py-4 flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/5 min-w-[110px] lg:min-w-0 snap-center hover:bg-white/10 transition-colors"
+                        className="glass-card px-2 py-4 flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/5 min-w-[140px] lg:min-w-0 snap-center hover:bg-white/10 transition-colors"
                     >
                         {/* TOP: DAY */}
                         <div className="text-center">
