@@ -1,13 +1,21 @@
 import { useState, useRef, useEffect } from 'react';
 import { Search, MapPin, History } from 'lucide-react';
 
+/**
+ * SearchBar Component
+ * Handles city search and geolocation input.
+ * Features:
+ * - Debounced API search
+ * - Dropdown with API results and Search History
+ * - Geolocation button
+ */
 export function SearchBar({ onSearch, onSelect, recentLocations }) {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
     const wrapperRef = useRef(null);
 
-    // Debounce search
+    // Debounce search input to avoid spamming the API
     useEffect(() => {
         const timer = setTimeout(async () => {
             if (query.length >= 2) {
@@ -52,10 +60,11 @@ export function SearchBar({ onSearch, onSelect, recentLocations }) {
                 </button>
             </div>
 
+            {/* RESULTS DROPDOWN */}
             {isOpen && (
                 <div className="search-dropdown">
 
-                    {/* Search Results */}
+                    {/* API Search Results */}
                     {results.length > 0 && (
                         <div>
                             <div className="search-section-title">Search Results</div>
@@ -65,7 +74,7 @@ export function SearchBar({ onSearch, onSelect, recentLocations }) {
                                     onClick={() => {
                                         onSelect(city);
                                         setIsOpen(false);
-                                        setQuery('');
+                                        setQuery(''); // Clear after select
                                     }}
                                     className="search-result-item"
                                 >
@@ -81,7 +90,7 @@ export function SearchBar({ onSearch, onSelect, recentLocations }) {
                         </div>
                     )}
 
-                    {/* Recent History */}
+                    {/* Recent History (Fallback if no results) */}
                     {results.length === 0 && recentLocations.length > 0 && (
                         <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
                             <div className="search-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

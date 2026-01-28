@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
+import { getWeather, searchCity as apiSearchCity } from '../services/weatherApi';
 
-const GEO_URL = 'https://geocoding-api.open-meteo.com/v1';
-const WEATHER_URL = 'https://api.open-meteo.com/v1';
-
+/**
+ * Custom hook to manage weather state and history
+ * Centralizes all data fetching using the weather service
+ */
 export function useWeather() {
+    // Top - Level States
     const [currentCity, setCurrentCity] = useState(null);
     const [weatherData, setWeatherData] = useState(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [recentLocations, setRecentLocations] = useState([]);
 
-    // Load history on mount
+    // Load history from local storage on mount
     useEffect(() => {
         const history = localStorage.getItem('weather_history');
         if (history) {
@@ -18,67 +21,64 @@ export function useWeather() {
         }
     }, []);
 
+    /**
+     * Internal helper to add a city to history
+     * Keeps only unique last 5 entries
+     */
     const addToHistory = (city) => {
-        // Prevent duplicates
         const newHistory = [city, ...recentLocations.filter(c => c.id !== city.id)].slice(0, 5);
         setRecentLocations(newHistory);
         localStorage.setItem('weather_history', JSON.stringify(newHistory));
     };
 
+    /**
+     * Remove a specific city from history
+     */
     const removeFromHistory = (id) => {
         const newHistory = recentLocations.filter(c => c.id !== id);
         setRecentLocations(newHistory);
         localStorage.setItem('weather_history', JSON.stringify(newHistory));
     };
 
+    /**
+     * Proxy for the API search function
+     */
     const searchCity = async (query) => {
-        if (!query || query.length < 2) return [];
         try {
-            const res = await fetch(`${GEO_URL}/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`);
-            const data = await res.json();
-            return data.results || [];
+            return await apiSearchCity(query);
         } catch (e) {
-            console.error(e);
+            console.error("Search failed", e);
             return [];
         }
     };
 
+    /**
+     * Main action to load weather for a city
+     * Updates state and history
+     */
     const loadWeather = async (city) => {
         setLoading(true);
         setError(null);
         try {
-            // Fetch Current & Hourly (48h)
-            const params = new URLSearchParams({
-                latitude: city.latitude,
-                longitude: city.longitude,
-                current: 'temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,apparent_temperature',
-                hourly: 'temperature_2m,weather_code,precipitation_probability', // Use standard keys
-                daily: 'temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max',
-                forecast_days: 7,
-                past_days: 1,
-                timezone: 'auto'
-            });
-
-            const res = await fetch(`${WEATHER_URL}/forecast?${params.toString()}`);
-            if (!res.ok) throw new Error("Weather API failed");
-            const data = await res.json();
-
+            const data = await getWeather(city.latitude, city.longitude);
             setWeatherData(data);
             setCurrentCity(city);
             addToHistory(city);
         } catch (err) {
-            setError(err.message);
+            setError(err.message || "Failed to load weather data");
         } finally {
             setLoading(false);
         }
     };
 
     return {
+        // State
         currentCity,
         weatherData,
         loading,
         error,
         recentLocations,
+        // Actions
         removeFromHistory,
         searchCity,
         loadWeather

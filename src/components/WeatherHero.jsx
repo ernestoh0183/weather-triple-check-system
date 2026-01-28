@@ -1,5 +1,15 @@
 import { Wind, Droplets } from 'lucide-react';
 
+/**
+ * WeatherHero Component
+ * Displays the primary current weather information.
+ * Features:
+ * - Large temperature display in 3 units (C, F, K)
+ * - Daily High/Low for each unit
+ * - Wind and Humidity stats
+ * - "Feels Like" temperature
+ * - Alerts for severe weather codes
+ */
 export function WeatherHero({ current, daily, city, t }) {
     if (!current || !city) return null;
 
@@ -17,6 +27,7 @@ export function WeatherHero({ current, daily, city, t }) {
         return Math.round(degC) + '°';
     };
 
+    // Calculate High/Low for other units
     const maxF = maxC !== undefined ? (maxC * 9 / 5) + 32 : null;
     const minF = minC !== undefined ? (minC * 9 / 5) + 32 : null;
 
@@ -42,14 +53,14 @@ export function WeatherHero({ current, daily, city, t }) {
     return (
         <div className={`glass-card relative overflow-hidden ${isDanger ? 'border-red-500/50' : ''}`}>
 
-            {/* DANGER BANNER */}
+            {/* DANGER BANNER: Shows only for severe weather codes */}
             {isDanger && (
                 <div className="absolute top-0 left-0 w-full bg-red-900/40 border-b border-red-500/30 p-2 flex items-center justify-center gap-2 animate-pulse">
                     <span className="text-red-200 font-bold uppercase tracking-widest text-xs">⚠️ {alertTitle}</span>
                 </div>
             )}
 
-            {/* Header Info */}
+            {/* Header Info: Location & Time */}
             <div className={`flex justify-between items-center mb-6 ${isDanger ? 'mt-8' : ''}`}>
                 <div>
                     <h2 className="text-white font-bold" style={{ fontSize: '2rem' }}>{city.name}</h2>
@@ -66,6 +77,8 @@ export function WeatherHero({ current, daily, city, t }) {
                         {t?.feels_like || "Feels Like"}: <span className="text-cyan">{Math.round(feelsLikeC)}°C</span> <span className="text-white/20">|</span> <span className="text-[#FF6B6B]">{Math.round(feelsLikeF)}°F</span>
                     </p>
                 </div>
+
+                {/* Secondary Stats (Wind/Hum) */}
                 <div className="flex flex-col items-end text-sm text-white" style={{ opacity: 0.7 }}>
                     <div className="flex items-center gap-2">
                         <Wind size={14} />
@@ -77,7 +90,7 @@ export function WeatherHero({ current, daily, city, t }) {
                 </div>
             </div>
 
-            {/* TRIPLE-CHECK DISPLAY */}
+            {/* TRIPLE-CHECK DISPLAY: The core visual feature */}
             <div className="triple-check-container">
 
                 {/* Celsius */}

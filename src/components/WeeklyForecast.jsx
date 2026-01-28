@@ -1,9 +1,19 @@
 import { getWeatherStatus } from '../utils/weatherCodes';
 
+/**
+ * WeeklyForecast Component
+ * Renders a horizontal scrolling or grid list of the nex 7 days.
+ * Includes:
+ * - Day Name & Date
+ * - Weather Icon
+ * - Precipitation Probability
+ * - High/Low temps in all 3 units
+ */
 export function WeeklyForecast({ daily, t }) {
     if (!daily || !daily.time) return null;
 
     // Process data for 7 days (Skip index 0 which is Yesterday due to past_days: 1)
+    // The API request includes yesterday to ensure time-zone continuity, but we display from Today onwards.
     const days = daily.time.slice(1).map((dateStr, idx) => {
         const i = idx + 1; // Offset index to match original arrays
 
@@ -33,6 +43,7 @@ export function WeeklyForecast({ daily, t }) {
         const precipProb = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : 0;
 
         // Smart Precip Icon Logic
+        // Changes icon based on weather code (Snow vs Rain vs Thunder)
         let precipIcon = '💧';
         if ([71, 73, 75, 77, 85, 86].includes(code)) precipIcon = '❄️';
         if ([95, 96, 99].includes(code)) precipIcon = '⚡';
@@ -44,7 +55,7 @@ export function WeeklyForecast({ daily, t }) {
         <div className="w-full mt-8">
             <h3 className="text-cyan text-xs font-bold uppercase tracking-widest mb-4">{t?.seven_day || "7-Day Triple-Check"}</h3>
 
-            {/* CARD GRID CONTAINER */}
+            {/* CARD GRID CONTAINER: Horizontal scroll on mobile, grid on desktop */}
             <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-3 pb-4 snap-x hide-scrollbar">
                 {days.map((day, idx) => (
                     <div

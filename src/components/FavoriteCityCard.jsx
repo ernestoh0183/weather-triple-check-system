@@ -4,14 +4,19 @@ import { formatTemp } from '../services/weatherApi';
 export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
 
     const getIcon = (code) => {
-        if (code === undefined) return <Sun size={18} className="text-amber-400" />;
+        if (code === undefined || code === null) return <Sun size={18} className="text-amber-400" />;
         if (code <= 3) return <Sun size={18} className="text-amber-400" />;
         if (code <= 48) return <Cloud size={18} className="text-gray-400" />;
         if (code <= 82) return <CloudRain size={18} className="text-blue-400" />;
         return <Snowflake size={18} className="text-white" />;
     };
 
-    const temps = weather ? formatTemp(weather.temperature) : null;
+    // Use correct keys from new API response (temperature_2m)
+    // Fallback to legacy keys if somehow old data persists
+    const tempVal = weather?.temperature_2m ?? weather?.temperature;
+    const codeVal = weather?.weather_code ?? weather?.weathercode;
+
+    const temps = weather ? formatTemp(tempVal) : null;
 
     return (
         <div
@@ -36,7 +41,7 @@ export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
 
             {/* ICON */}
             <div className="p-2 bg-white/5 rounded-full">
-                {weather ? getIcon(weather.weathercode) : <Loader2 size={18} className="animate-spin text-cyan" />}
+                {weather ? getIcon(codeVal) : <Loader2 size={18} className="animate-spin text-cyan" />}
             </div>
 
             {/* INFO */}

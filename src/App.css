@@ -1,3 +1,19 @@
+/*
+* ==========================================
+* WEATHER TRIPLE-CHECK SYSTEM | GLOBAL STYLES
+* ==========================================
+* Theme: Dark Blue Glassmorphism
+* Primary: #00205B (Deep Blue)
+* Accents: #5BC0DE (Cyan), #F59E0B (Amber), #FF6B6B (Red)
+* 
+* Contains:
+* - CSS Variables
+* - Reset & Base Styles
+* - Utility Classes (Tailwind Polyfills)
+* - Glassmorphism Components (Cards, Inputs)
+* - Specific Component Styles
+*/
+
 :root {
     --bg-deep: #00205B;
     --bg-white: #FFFFFF;
@@ -172,13 +188,12 @@ body {
 
 .glass-input {
     width: 100%;
-    background: rgba(255, 255, 255, 0.05);
-    /* slightly lighter for input */
-    border: 1px solid var(--glass-border);
+    /* Deep Blue Tech Glass: bg-blue-950/40 equivalent */
+    background: rgba(13, 25, 48, 0.6);
+    /* Border: border-blue-800/50 equivalent */
+    border: 1px solid rgba(30, 64, 175, 0.5);
     border-radius: 9999px;
-    /* Pill shape */
     padding: 1rem 3rem 1rem 3rem;
-    /* Space for icon */
     color: white;
     font-size: 1rem;
     outline: none;
@@ -186,9 +201,11 @@ body {
 }
 
 .glass-input:focus {
-    background: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 15px rgba(91, 192, 222, 0.3);
-    border-color: var(--cyan-glow);
+    /* Focus: slightly brighter blue + cyan glow */
+    background: rgba(13, 25, 48, 0.8);
+    box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+    border-color: rgba(34, 211, 238, 0.5);
+    /* Cyan-400/50 */
 }
 
 .search-icon {

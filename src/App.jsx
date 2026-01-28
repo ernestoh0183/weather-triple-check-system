@@ -5,11 +5,11 @@ import { FavoritesGrid } from './components/FavoritesGrid';
 import { WeatherHero } from './components/WeatherHero';
 import { ForecastChart } from './components/ForecastChart';
 import { WeeklyForecast } from './components/WeeklyForecast'; // New Component
-import { CloudSun, Loader2, Globe } from 'lucide-react';
-import logo from './assets/logo.jpg';
+import { Loader2 } from 'lucide-react';
 import './App.css';
 
 // I18N DICTIONARY
+// Simple dictionary for UI translation
 const DICTIONARY = {
   EN: {
     current: "Current Weather",
@@ -76,8 +76,11 @@ const DICTIONARY = {
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 
-// ... imports ...
-
+/**
+ * Main Application Component
+ * Orchestrates the weather data flow and UI layout.
+ * Uses a centralized column layout designed for mobile-first but scales to desktop.
+ */
 function App() {
   const { currentCity, weatherData, loading, error, recentLocations, searchCity, loadWeather, removeFromHistory } = useWeather();
   const [lang, setLang] = useState('EN');
@@ -89,7 +92,7 @@ function App() {
       {/* V7.0 CONTAINER: Centered & Max-Width - LINEAR STACK */}
       <div className="max-w-7xl mx-auto px-4 md:px-8 w-full flex flex-col gap-12 py-10">
 
-        {/* 1. HEADER (Already Distributed) */}
+        {/* 1. HEADER (Logo & Language) */}
         <Header lang={lang} setLang={setLang} t={t} />
 
         {/* 2. CENTRALIZED SEARCH BAR */}
@@ -115,7 +118,7 @@ function App() {
         {/* MAIN CONTENT STACK */}
         <main className="w-full flex flex-col gap-8 max-w-5xl mx-auto">
 
-          {/* 4. HERO SECTION */}
+          {/* 4. HERO SECTION - Current Weather Display */}
           <div className="weather-hero-section w-full">
             {loading && (
               <div className="glass-card flex flex-col items-center justify-center gap-4" style={{ minHeight: '300px' }}>
@@ -146,7 +149,7 @@ function App() {
             )}
           </div>
 
-          {/* 5. CHART */}
+          {/* 5. CHART - Hourly Forecast Data */}
           {!loading && weatherData && (
             <ForecastChart weatherData={weatherData} t={t} />
           )}

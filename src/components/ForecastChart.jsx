@@ -9,6 +9,14 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, T
 
 import { getWeatherStatus } from '../utils/weatherCodes';
 
+/**
+ * ForecastChart Component
+ * Visualizes the hourly temperature forecast with an interactive Chart.js line graph.
+ * Features:
+ * - Dynamic Time Range (6h, 12h, 24h)
+ * - Unit Toggles (C, F, K) can be overlayed
+ * - X-Axis Extension strip for precipitation and weather icons
+ */
 export function ForecastChart({ weatherData, t }) {
     // State Controls
     const [toggles, setToggles] = useState({ c: true, f: true, k: false });
@@ -16,7 +24,7 @@ export function ForecastChart({ weatherData, t }) {
 
     if (!weatherData) return null;
 
-    // Pivot Logic: Center on Current Time
+    // Pivot Logic: Center on Current Time to show past/future context
     const currentIsoTime = weatherData.current.time; // "2024-01-..T..:00"
     const hourlyTimes = weatherData.hourly.time;
 
@@ -32,12 +40,12 @@ export function ForecastChart({ weatherData, t }) {
     // If absolutely failed, default to middle (e.g. 24h in)
     if (currIdx === -1) currIdx = 24;
 
-    // Calculate Slice Window
+    // Calculate Slice Window based on selected range
     const halfRange = Math.round(range / 2);
     let startIdx = currIdx - halfRange;
     let endIdx = currIdx + halfRange;
 
-    // Safety Clamping
+    // Bounds Safety Clamping
     if (startIdx < 0) {
         endIdx += Math.abs(startIdx);
         startIdx = 0;
@@ -66,7 +74,7 @@ export function ForecastChart({ weatherData, t }) {
         return d.getHours() + ':00';
     });
 
-    // Build Datasets
+    // Build Chart Datasets
     const datasets = [];
 
     // Celsius (Cyan #5BC0DE)
