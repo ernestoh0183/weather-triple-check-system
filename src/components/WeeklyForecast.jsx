@@ -52,28 +52,31 @@ export function WeeklyForecast({ daily, t }) {
     });
 
     return (
-        <div className="w-full mt-8">
+        <div className="w-full mt-12">
             <h3 className="text-cyan text-xs font-bold uppercase tracking-widest mb-4">{t?.seven_day || "7-Day Triple-Check"}</h3>
 
             {/* CARD GRID CONTAINER: Horizontal scroll on mobile, grid on desktop */}
-            {/* Added custom-scrollbar and increased min-w to prevent cramping */}
-            <div className="flex overflow-x-auto lg:grid lg:grid-cols-7 gap-4 pb-4 snap-x custom-scrollbar">
+            <div
+                className="flex gap-4 pb-2 no-scrollbar md:grid md:grid-cols-7 md:gap-4 md:overflow-visible"
+                style={{ overflowX: 'auto', minWidth: '100%' }}
+            >
                 {days.map((day, idx) => (
                     <div
                         key={idx}
-                        className="glass-card px-2 py-4 flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/5 min-w-[140px] lg:min-w-0 snap-center hover:bg-white/10 transition-colors"
+                        className="glass-card py-3 px-1 flex flex-col items-center gap-1 rounded-xl border border-white/5 bg-white/5 md:min-w-0 flex-shrink-0 snap-center hover:bg-white/10 transition-colors"
+                        style={{ minWidth: '130px' }}
                     >
                         {/* TOP: DAY */}
                         <div className="text-center">
-                            <p className="text-white font-bold uppercase text-sm">{day.label.split(' ')[0]}</p>
-                            <p className="text-white/40 text-[10px] font-mono">{day.label.split(' ').slice(1).join(' ')}</p>
+                            <p className="text-white font-bold uppercase text-[8px]">{day.label.split(' ')[0]}</p>
+                            <p className="text-white/40 text-[7.5px] font-mono whitespace-nowrap">{day.label.split(' ').slice(1).join(' ')}</p>
                         </div>
 
                         {/* MIDDLE: ICON & PRECIP */}
                         <div className="flex flex-col items-center gap-1 my-1">
-                            <span className="text-4xl drop-shadow-glow">{day.status.icon}</span>
+                            <span className="text-2xl md:text-4xl drop-shadow-glow">{day.status.icon}</span>
                             {day.precipProb > 0 && (
-                                <span className="text-cyan text-xs font-bold bg-cyan-900/30 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                                <span className="text-cyan text-[7px] font-bold bg-cyan-900/30 px-1 py-0.5 rounded-full border border-cyan-500/20">
                                     {day.precipIcon} {day.precipProb}%
                                 </span>
                             )}
@@ -83,18 +86,18 @@ export function WeeklyForecast({ daily, t }) {
                         <div className="w-full flex flex-col gap-1 mt-auto border-t border-white/5 pt-2 text-center">
 
                             {/* Celsius (Cyan) */}
-                            <div className="text-sm font-mono font-bold text-cyan tracking-tight">
-                                {day.maxC}° <span className="opacity-40 text-xs">/</span> <span className="opacity-70">{day.minC}°</span>
+                            <div className="text-[8px] font-mono font-bold text-cyan tracking-tight" style={{ whiteSpace: 'nowrap' }}>
+                                {day.maxC}° <span className="opacity-40 text-[8px]">/</span> <span className="opacity-70">{day.minC}°</span>
                             </div>
 
                             {/* Fahrenheit (White/Red) */}
-                            <div className="text-sm font-mono font-bold text-[#FF6B6B] tracking-tight">
-                                {day.maxF}° <span className="opacity-40 text-white text-xs">/</span> <span className="opacity-70">{day.minF}°</span>
+                            <div className="text-[8px] font-mono font-bold tracking-tight" style={{ whiteSpace: 'nowrap', color: '#FFFFFF' }}>
+                                {day.maxF}° <span className="opacity-40 text-white text-[8px]">/</span> <span className="opacity-70">{day.minF}°</span>
                             </div>
 
                             {/* Kelvin (Amber) */}
-                            <div className="text-sm font-mono font-bold text-amber tracking-tight">
-                                {day.maxK} <span className="opacity-40 text-white text-xs">/</span> <span className="opacity-70">{day.minK}</span>
+                            <div className="text-[8px] font-mono font-bold tracking-tight" style={{ whiteSpace: 'nowrap', color: '#FBBF24' }}>
+                                {day.maxK} <span className="opacity-40 text-white text-[8px]">/</span> <span className="opacity-70">{day.minK}</span>
                             </div>
                         </div>
                     </div>

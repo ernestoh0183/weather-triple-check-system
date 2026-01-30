@@ -17,7 +17,7 @@ import { getWeatherStatus } from '../utils/weatherCodes';
  * - Dynamic Time Range (6h, 12h, 24h)
  * - Unit Toggles (C, F, K) can be overlayed
  * - X-Axis Extension strip for precipitation and weather icons
- * - Mobile Optimized: Horizontal scroll container (1200px min-width) prevents data cramping.
+ * - Mobile Optimized: Horizontal scroll container (1000px min-width) prevents data cramping.
  */
 export function ForecastChart({ weatherData, t }) {
     // State Controls
@@ -93,12 +93,12 @@ export function ForecastChart({ weatherData, t }) {
         });
     }
 
-    // Fahrenheit (High Contrast Red/Orange #FF6B6B)
+    // Fahrenheit (White #FFFFFF)
     if (toggles.f) {
         datasets.push({
             label: '°F',
             data: tempsC.map(c => (c * 9 / 5) + 32),
-            borderColor: '#FF6B6B',
+            borderColor: '#FFFFFF',
             backgroundColor: 'transparent',
             borderDash: [5, 5],
             fill: false,
@@ -153,38 +153,43 @@ export function ForecastChart({ weatherData, t }) {
         }
     };
 
+    // Helper to toggle units
+    const toggleUnit = (unit) => {
+        setToggles(prev => ({ ...prev, [unit]: !prev[unit] }));
+    };
+
     return (
         <div className="glass-card">
-            <div className="chart-header-row">
-                <h3 className="text-cyan text-xs font-bold uppercase tracking-widest">{t?.forecast || "Advanced Forecast"}</h3>
+            {/* HEADER: Title & Controls */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-2 px-2">
+                <h3 className="text-cyan text-xs font-bold uppercase tracking-widest">{t?.hourly_forecast || "Hourly Forecast"}</h3>
 
-                {/* CONTROLS */}
-                <div className="flex flex-wrap gap-4 items-center justify-end font-mono">
-
-                    {/* Unit Toggles (Cyber Pills) */}
-                    <div className="flex gap-2">
+                {/* CONTROLS CONTAINER: Wrap on mobile to prevent overflow */}
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    {/* Unit Toggles */}
+                    <div className="unit-toggle-group flex-shrink-0">
                         <button
-                            onClick={() => setToggles({ ...toggles, c: !toggles.c })}
+                            onClick={() => toggleUnit('c')}
                             className={`chart-btn ${toggles.c ? 'c-active' : ''}`}
                         >
                             {t?.celsius?.toUpperCase() || "CELSIUS"}
                         </button>
                         <button
-                            onClick={() => setToggles({ ...toggles, f: !toggles.f })}
+                            onClick={() => toggleUnit('f')}
                             className={`chart-btn ${toggles.f ? 'f-active' : ''}`}
                         >
                             {t?.fahrenheit?.toUpperCase() || "FAHRENHEIT"}
                         </button>
                         <button
-                            onClick={() => setToggles({ ...toggles, k: !toggles.k })}
+                            onClick={() => toggleUnit('k')}
                             className={`chart-btn ${toggles.k ? 'k-active' : ''}`}
                         >
                             {t?.kelvin?.toUpperCase() || "KELVIN"}
                         </button>
                     </div>
 
-                    {/* Time Range (Segmented Control) */}
-                    <div className="range-btn-group">
+                    {/* Time Range */}
+                    <div className="range-btn-group flex-shrink-0">
                         {[6, 12, 24].map(r => (
                             <button
                                 key={r}
@@ -198,15 +203,13 @@ export function ForecastChart({ weatherData, t }) {
                 </div>
             </div>
 
-            {/* SCROLLABLE WRAPPER FOR MOBILE */}
-            {/* SCROLLABLE WRAPPER FOR MOBILE */}
-            <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
+            {/* SCROLLABLE WRAPPER FOR MOBILE, NORMAL FOR DESKTOP */}
+            <div className="w-full overflow-x-auto md:overflow-visible pb-4 md:pb-0 no-scrollbar">
+                {/* Contenedor Interior: Fuerza ancho en móvil, resetea en PC */}
+                <div className="min-w-[1000px] md:min-w-0 md:w-full relative flex flex-col justify-between" style={{ height: '220px' }}>
 
-                {/* Contenedor Interior: Fuerza el ancho mínimo */}
-                <div className="min-w-[1200px] h-64 md:h-96 md:min-w-full">
-
-                    {/* CHART AREA */}
-                    <div style={{ width: '100%', height: '100%' }}>
+                    {/* CHART AREA - Flex Grow to fill space but not overflow */}
+                    <div className="flex-1 min-h-0 w-full relative">
                         <Line data={chartData} options={chartOptions} />
                     </div>
 
@@ -217,9 +220,9 @@ export function ForecastChart({ weatherData, t }) {
                             const prob = precipProbs[i];
                             return (
                                 <div key={i} className="flex-1 flex flex-col items-center justify-start text-[10px] text-white/50 gap-1">
-                                    <span className="text-lg" title={status.label}>{status.icon}</span>
+                                    <span className="text-xs" title={status.label}>{status.icon}</span>
                                     {prob > 0 ? (
-                                        <span className="text-cyan-300 font-mono font-bold leading-none">{prob}%</span>
+                                        <span className="text-cyan-300 text-[9px] font-mono font-bold leading-none">{prob}%</span>
                                     ) : (
                                         <span className="opacity-0">-</span>
                                     )}

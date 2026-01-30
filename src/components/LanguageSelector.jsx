@@ -25,10 +25,10 @@ export function LanguageSelector({ lang, setLang }) {
             backgroundColor: 'rgba(13, 25, 48, 0.6)', // Deep Blue Glass (formerly slate)
             border: '1px solid rgba(30, 64, 175, 0.5)', // Blue-800 border
             borderRadius: '0.5rem',
-            padding: '8px 16px',
+            padding: '6px 12px',
             color: 'white',
             cursor: 'pointer',
-            fontSize: '14px',
+            fontSize: '12px',
             fontWeight: 'bold',
             outline: 'none',
             transition: 'all 0.2s ease',
@@ -80,7 +80,7 @@ export function LanguageSelector({ lang, setLang }) {
                     e.currentTarget.style.borderColor = 'rgba(30, 64, 175, 0.5)';
                 }}
             >
-                <span style={{ fontSize: '18px', lineHeight: 1 }}>{currentLang.flag}</span>
+                <span style={{ fontSize: '14px', lineHeight: 1 }}>{currentLang.flag}</span>
                 <span>{currentLang.code}</span>
                 {isOpen ?
                     <ChevronUp size={14} style={{ opacity: 0.7 }} /> :

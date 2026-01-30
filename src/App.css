@@ -648,11 +648,12 @@ body {
 }
 
 /* Fahrenheit Active */
+/* Fahrenheit Active (White per user request) */
 .chart-btn.f-active {
-    background: rgba(255, 107, 107, 0.15);
-    border-color: #FF6B6B;
-    color: #FF6B6B;
-    box-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
+    background: rgba(255, 255, 255, 0.15);
+    border-color: #FFFFFF;
+    color: #FFFFFF;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
 }
 
 /* Kelvin Active */
@@ -878,4 +879,222 @@ body {
 /* Shadows */
 .shadow-lg {
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* =========================================
+   TAILWIND COMPATIBILITY LAYER (MANUAL)
+   Required because project has no Tailwind build
+   ========================================= */
+
+/* --- Base JIT Utilities (NUCLEAR REDUCTION: FORCE !important) --- */
+.text-3xl {
+    font-size: 1rem !important;
+    line-height: 1.5rem !important;
+}
+
+/* 16px */
+.text-4xl {
+    font-size: 1.25rem !important;
+    line-height: 1.75rem !important;
+}
+
+/* 20px */
+.text-5xl {
+    font-size: 1.5rem !important;
+    line-height: 1 !important;
+}
+
+/* 24px */
+.text-6xl {
+    font-size: 2rem !important;
+    line-height: 1 !important;
+}
+
+/* 32px */
+
+.min-w-\[1000px\] {
+    min-width: 1000px !important;
+}
+
+.min-w-\[120px\] {
+    min-width: 80px !important;
+}
+
+/* Tiny cards */
+.min-w-\[110px\] {
+    min-width: 70px !important;
+}
+
+.min-w-max {
+    min-width: max-content !important;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.h-64 {
+    height: 8rem !important;
+}
+
+/* 128px */
+.h-full {
+    height: 100%;
+}
+
+.pb-6 {
+    padding-bottom: 0.5rem !important;
+}
+
+.gap-4 {
+    gap: 0.5rem !important;
+}
+
+.flex-nowrap {
+    flex-wrap: nowrap;
+}
+
+.overflow-x-auto {
+    overflow-x: auto;
+}
+
+.overflow-y-hidden {
+    overflow-y: hidden;
+}
+
+.relative {
+    position: relative;
+}
+
+.flex-col {
+    flex-direction: column;
+}
+
+.flex-1 {
+    flex: 1 1 0%;
+}
+
+.min-h-0 {
+    min-height: 0px;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.snap-center {
+    scroll-snap-align: center;
+}
+
+/* --- Responsive Overrides (md: = 768px) -> DESKTOP REDUCTION --- */
+@media (min-width: 768px) {
+
+    /* Text Sizes */
+    .md\:text-8xl {
+        font-size: 3.5rem !important;
+        line-height: 1 !important;
+    }
+
+    /* 56px */
+    .md\:text-6xl {
+        font-size: 2.5rem !important;
+        line-height: 1 !important;
+    }
+
+    /* 40px */
+    .md\:text-5xl {
+        font-size: 2rem !important;
+        line-height: 1 !important;
+    }
+
+    /* 32px */
+    .md\:text-4xl {
+        font-size: 1.5rem !important;
+        line-height: 2rem !important;
+    }
+
+    /* 24px */
+    .md\:text-sm {
+        font-size: 0.75rem !important;
+        line-height: 1rem !important;
+    }
+
+    /* Layout & Sizing */
+    .md\:w-full {
+        width: 100% !important;
+    }
+
+    .md\:min-w-0 {
+        min-width: 0px !important;
+    }
+
+    .md\:h-96 {
+        height: 16rem !important;
+    }
+
+    /* 256px */
+    .md\:pb-0 {
+        padding-bottom: 0px !important;
+    }
+
+    .md\:pr-0 {
+        padding-right: 0px !important;
+    }
+
+    .md\:mt-0 {
+        margin-top: 0px !important;
+    }
+
+    .md\:px-8 {
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+
+    .md\:p-8 {
+        padding: 1.5rem !important;
+    }
+
+    /* Flex & Grid Behavior */
+    .md\:flex-row {
+        flex-direction: row !important;
+    }
+
+    .md\:flex-wrap {
+        flex-wrap: wrap !important;
+    }
+
+    .md\:overflow-visible {
+        overflow: visible !important;
+    }
+
+    .md\:grid {
+        display: grid !important;
+    }
+
+    .md\:grid-cols-7 {
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    }
+
+    .md\:gap-4 {
+        gap: 0.75rem !important;
+    }
+
+    /* Visibility */
+    .md\:block {
+        display: block !important;
+    }
+
+    .md\:hidden {
+        display: none !important;
+    }
+}
+
+/* --- Scrollbar Utilities --- */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }

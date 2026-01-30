@@ -51,7 +51,7 @@ export function WeatherHero({ current, daily, city, t }) {
     if ([95, 96, 99].includes(current.weather_code)) alertTitle = "Severe Thunderstorm Warning";
 
     return (
-        <div className={`glass-card relative overflow-hidden ${isDanger ? 'border-red-500/50' : ''}`}>
+        <div className={`glass-card relative overflow-hidden p-4 md:p-8 ${isDanger ? 'border-red-500/50' : ''}`}>
 
             {/* DANGER BANNER: Shows only for severe weather codes */}
             {isDanger && (
@@ -61,78 +61,84 @@ export function WeatherHero({ current, daily, city, t }) {
             )}
 
             {/* Header Info: Location & Time */}
-            <div className={`flex justify-between items-center mb-6 ${isDanger ? 'mt-8' : ''}`}>
+            <div className={`flex justify-between items-start mb-6 ${isDanger ? 'mt-8' : ''}`}>
                 <div>
-                    <h2 className="text-white font-bold" style={{ fontSize: '2rem' }}>{city.name}</h2>
-                    <div className="flex items-center gap-2">
-                        <p className="text-cyan uppercase tracking-widest" style={{ fontSize: '0.8rem' }}>{city.admin1}, {city.country}</p>
-                        <span className="text-white/20">|</span>
-                        <p className="text-white/80 text-xs font-mono">
+                    <h2 className="text-white font-bold text-2xl md:text-5xl tracking-tight leading-none">{city.name}</h2>
+                    <p className="text-cyan uppercase tracking-widest text-[10px] md:text-sm font-bold mt-1 max-w-[200px] md:max-w-none leading-tight">
+                        {city.admin1}, {city.country}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 text-white/60 text-[11px] md:text-sm font-mono leading-none">
+                        <p className="text-white/80">
                             {new Date(current.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', weekday: 'short' })}
                         </p>
+                        <span className="opacity-20 hidden md:inline">|</span>
+                        <p className="w-full md:w-auto mt-1 md:mt-0">
+                            {t?.feels_like || "Feels Like"}: <span className="text-cyan font-bold">{Math.round(feelsLikeC)}°C</span> <span className="opacity-20">|</span> <span className="text-[#FF6B6B] font-bold">{Math.round(feelsLikeF)}°F</span>
+                        </p>
                     </div>
-
-                    {/* FEELS LIKE */}
-                    <p className="text-white/60 text-sm mt-1 font-mono">
-                        {t?.feels_like || "Feels Like"}: <span className="text-cyan">{Math.round(feelsLikeC)}°C</span> <span className="text-white/20">|</span> <span className="text-[#FF6B6B]">{Math.round(feelsLikeF)}°F</span>
-                    </p>
                 </div>
 
-                {/* Secondary Stats (Wind/Hum) */}
-                <div className="flex flex-col items-end text-sm text-white" style={{ opacity: 0.7 }}>
-                    <div className="flex items-center gap-2">
-                        <Wind size={14} />
-                        <span>{Math.round(windKmh)} km/h <span className="text-white/30">|</span> {Math.round(windMph * 10) / 10} mph</span>
+                {/* Secondary Stats (Wind/Hum) - Aligned Right */}
+                <div className="flex flex-col items-end text-[11px] md:text-sm text-white/80 gap-1.5 mt-1">
+                    <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-lg border border-white/5">
+                        <Wind size={12} className="md:w-[14px] md:h-[14px] text-cyan" />
+                        <div className="flex flex-col items-start leading-none gap-1 text-[9px] md:text-[11px]">
+                            <span><span className="font-bold text-white">{Math.round(windKmh)}</span> <span className="opacity-70 text-[8px] md:text-[10px]">km/h</span></span>
+                            <span><span className="font-bold text-white">{Math.round(windMph)}</span> <span className="opacity-70 text-[8px] md:text-[10px]">mph</span></span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2 mt-1">
-                        <Droplets size={14} /> {current.relative_humidity_2m}%
+                    <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-lg border border-white/5">
+                        <Droplets size={12} className="md:w-[14px] md:h-[14px] text-cyan" />
+                        <span>{current.relative_humidity_2m}%</span>
                     </div>
                 </div>
             </div>
 
             {/* TRIPLE-CHECK DISPLAY: The core visual feature */}
-            <div className="triple-check-container">
+            {/* TRIPLE-CHECK DISPLAY: The core visual feature - REDUCED SIZE FOR MOBILE */}
+            <div className="triple-check-container flex flex-col md:flex-row justify-between items-center gap-6 mt-4 md:mt-0">
 
-                {/* Celsius */}
-                <div className="temp-unit-block">
-                    <span className="temp-giant cyan">
+                {/* Celsius - Main Unit */}
+                <div className="temp-unit-block flex flex-col items-center">
+                    <span className="text-3xl md:text-8xl font-bold text-cyan tracking-tighter">
                         {Math.round(tempC)}°
                     </span>
-                    <span className="unit-label text-cyan">{t?.celsius?.toUpperCase() || "CELSIUS"}</span>
+                    <span className="text-cyan text-[10px] md:text-sm font-bold tracking-widest mt-1">{t?.celsius?.toUpperCase() || "CELSIUS"}</span>
                     {maxC !== undefined && (
-                        <div className="daily-stat">
+                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
                             <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxC)}</span>
                             <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minC)}</span>
                         </div>
                     )}
                 </div>
 
-                <div className="vertical-divider"></div>
+                <div className="hidden md:block w-px h-24 bg-white/10"></div>
 
                 {/* Fahrenheit */}
-                <div className="temp-unit-block">
-                    <span className="temp-giant">
+                <div className="temp-unit-block flex flex-col items-center">
+                    <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FFFFFF' }}>
                         {Math.round(tempF)}°
                     </span>
-                    <span className="unit-label text-white">{t?.fahrenheit?.toUpperCase() || "FAHRENHEIT"}</span>
+                    <span className="text-[10px] md:text-sm font-bold tracking-widest mt-1" style={{ color: '#FFFFFF' }}>{t?.fahrenheit?.toUpperCase() || "FAHRENHEIT"}</span>
                     {maxF !== undefined && (
-                        <div className="daily-stat">
+                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
                             <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxF)}</span>
                             <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minF)}</span>
                         </div>
                     )}
                 </div>
 
-                <div className="vertical-divider"></div>
+                <div className="hidden md:block w-px h-24 bg-white/10"></div>
 
                 {/* Kelvin */}
-                <div className="temp-unit-block">
-                    <span className="temp-giant amber">
+                <div className="temp-unit-block flex flex-col items-center">
+                    <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FBBF24' }}>
                         {Math.round(tempK)}
                     </span>
-                    <span className="unit-label text-amber">{t?.kelvin?.toUpperCase() || "KELVIN"}</span>
+                    <span className="text-[10px] md:text-sm font-bold tracking-widest mt-1" style={{ color: '#FBBF24' }}>{t?.kelvin?.toUpperCase() || "KELVIN"}</span>
                     {maxK !== undefined && (
-                        <div className="daily-stat">
+                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
                             <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxK)}</span>
                             <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minK)}</span>
                         </div>

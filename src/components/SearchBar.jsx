@@ -32,10 +32,10 @@ export function SearchBar({ onSearch, onSelect, recentLocations }) {
     return (
         <div className="glass-input-wrapper" ref={wrapperRef}>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <Search className="search-icon" size={20} />
+                <Search className="search-icon" size={18} />
                 <input
                     type="text"
-                    className="glass-input"
+                    className="glass-input h-10 py-1.5 text-sm placeholder:text-sm"
                     placeholder="Address, City or Zip Code"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}

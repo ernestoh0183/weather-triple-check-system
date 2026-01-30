@@ -4,11 +4,11 @@ import { formatTemp } from '../services/weatherApi';
 export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
 
     const getIcon = (code) => {
-        if (code === undefined || code === null) return <Sun size={18} className="text-amber-400" />;
-        if (code <= 3) return <Sun size={18} className="text-amber-400" />;
-        if (code <= 48) return <Cloud size={18} className="text-gray-400" />;
-        if (code <= 82) return <CloudRain size={18} className="text-blue-400" />;
-        return <Snowflake size={18} className="text-white" />;
+        if (code === undefined || code === null) return <Sun size={14} className="text-amber-400" />;
+        if (code <= 3) return <Sun size={14} className="text-amber-400" />;
+        if (code <= 48) return <Cloud size={14} className="text-gray-400" />;
+        if (code <= 82) return <CloudRain size={14} className="text-blue-400" />;
+        return <Snowflake size={14} className="text-white" />;
     };
 
     // Use correct keys from new API response (temperature_2m)
@@ -21,8 +21,9 @@ export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
     return (
         <div
             onClick={() => onSelect(city)}
-            className="group relative flex items-center gap-4 px-6 py-3 rounded-full cursor-pointer transition-all min-w-[170px] snap-center shadow-lg hover:scale-105"
+            className="group relative flex items-center gap-2 px-3 py-1.5 rounded-full cursor-pointer transition-all snap-center shadow-lg hover:scale-105"
             style={{
+                minWidth: '100px',
                 backgroundColor: 'rgba(255, 255, 255, 0.15)',
                 backdropFilter: 'blur(10px)',
                 border: '1px solid rgba(255, 255, 255, 0.2)'
@@ -40,15 +41,15 @@ export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
             </button>
 
             {/* ICON */}
-            <div className="p-2 bg-white/5 rounded-full">
-                {weather ? getIcon(codeVal) : <Loader2 size={18} className="animate-spin text-cyan" />}
+            <div className="p-1.5 bg-white/5 rounded-full">
+                {weather ? getIcon(codeVal) : <Loader2 size={14} className="animate-spin text-cyan" />}
             </div>
 
             {/* INFO */}
             <div className="flex flex-col">
-                <span className="text-white font-bold text-sm leading-tight truncate max-w-[100px]">{city.name}</span>
+                <span className="text-white font-bold text-xs leading-tight truncate max-w-[100px]">{city.name}</span>
                 {weather ? (
-                    <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold mt-0.5">
+                    <div className="flex items-center gap-1.5 text-[9px] font-mono font-bold mt-0.5">
                         <span className="text-cyan">{temps?.c}</span>
                         <span className="text-white/20">|</span>
                         <span className="text-white">{temps?.f}</span>

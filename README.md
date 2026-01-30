@@ -20,7 +20,7 @@ A professional-grade, high-performance weather dashboard designed with a "Glass 
 *   **"Glass Dark" UI**: A custom-engineered design language using deep blues `#00205B`, neon cyan `#5BC0DE`, and translucent glassmorphism effects.
 *   **Mobile-First PWA**: Fully optimized for mobile installation (A2HS). Works offline via Service Worker.
 *   **Responsive Layout**: Centered Flexbox architecture with **Scroll-Snap Data Visualization**:
-    *   *Charts*: 1200px virtual canvas for readability on small screens.
+    *   *Charts*: 1000px virtual canvas for readability on small screens.
     *   *Grid*: Horizontal scrolling for 7-day forecast cards.
 
 ## 🛠️ Technology Stack

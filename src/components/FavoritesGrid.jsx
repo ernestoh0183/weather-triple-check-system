@@ -38,16 +38,18 @@ export function FavoritesGrid({ locations = [], onSelect, onRemove }) {
 
     return (
         <div className="w-full flex justify-center animate-fade-in">
-            {/* Horizontal Scroll Container which wraps on larger screens */}
-            <div className="flex gap-4 overflow-x-auto pb-4 px-2 snap-x lg:flex-wrap lg:justify-center hide-scrollbar max-w-full">
+            {/* Horizontal Scroll Container (Carousel) */}
+            <div className="flex flex-nowrap overflow-x-auto gap-3 pb-2 max-w-full no-scrollbar">
                 {locations.map((city) => (
-                    <FavoriteCityCard
-                        key={city.id}
-                        city={city}
-                        weather={favWeather[city.id]}
-                        onSelect={onSelect}
-                        onRemove={onRemove}
-                    />
+                    <div key={city.id} className="flex-shrink-0 min-w-max">
+                        <FavoriteCityCard
+                            key={city.id}
+                            city={city}
+                            weather={favWeather[city.id]}
+                            onSelect={onSelect}
+                            onRemove={onRemove}
+                        />
+                    </div>
                 ))}
             </div>
         </div>
