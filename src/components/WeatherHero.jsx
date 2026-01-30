@@ -115,7 +115,11 @@ export function WeatherHero({ current, daily, city, t }) {
 
                 <div className="hidden md:block w-px h-24 bg-white/10"></div>
 
-                {/* Fahrenheit */}
+                {/* 
+                    Fahrenheit Display 
+                    NOTE: Using inline styles (color: #FFFFFF) to enforce white text 
+                    and prevent conflict with High (Red) indicators, per user request.
+                */}
                 <div className="temp-unit-block flex flex-col items-center">
                     <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FFFFFF' }}>
                         {Math.round(tempF)}°
@@ -131,7 +135,11 @@ export function WeatherHero({ current, daily, city, t }) {
 
                 <div className="hidden md:block w-px h-24 bg-white/10"></div>
 
-                {/* Kelvin */}
+                {/* 
+                    Kelvin Display 
+                    NOTE: Forced Amber color (#FBBF24) via inline style to ensure 
+                    visibility against dark background and distinct scientific look.
+                */}
                 <div className="temp-unit-block flex flex-col items-center">
                     <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FBBF24' }}>
                         {Math.round(tempK)}

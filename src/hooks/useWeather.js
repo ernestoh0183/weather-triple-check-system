@@ -2,8 +2,14 @@ import { useState, useEffect } from 'react';
 import { getWeather, searchCity as apiSearchCity } from '../services/weatherApi';
 
 /**
- * Custom hook to manage weather state and history
- * Centralizes all data fetching using the weather service
+ * Custom hook to manage weather state, history, and user interactions.
+ * 
+ * CORE LOGIC:
+ * - Manages Current City & Weather Data
+ * - Handles Async Searching & Loading States
+ * - Persists "Recent Locations" to LocalStorage (Max 5 items)
+ * 
+ * @author Rodrigo.us
  */
 export function useWeather() {
     // Top - Level States

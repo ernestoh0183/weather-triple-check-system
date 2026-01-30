@@ -9,7 +9,7 @@ import { Search, MapPin, History } from 'lucide-react';
  * - Dropdown with API results and Search History
  * - Geolocation button
  */
-export function SearchBar({ onSearch, onSelect, recentLocations }) {
+export function SearchBar({ onSearch, onSelect, recentLocations, t }) {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
     const [isOpen, setIsOpen] = useState(false);
@@ -36,7 +36,7 @@ export function SearchBar({ onSearch, onSelect, recentLocations }) {
                 <input
                     type="text"
                     className="glass-input h-10 py-1.5 text-sm placeholder:text-sm"
-                    placeholder="Address, City or Zip Code"
+                    placeholder={t?.search_placeholder || "Address, City or Zip Code"}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onFocus={() => setIsOpen(true)}

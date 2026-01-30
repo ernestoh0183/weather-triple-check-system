@@ -24,7 +24,8 @@ const DICTIONARY = {
     precip: "Precip",
     celsius: "Celsius",
     fahrenheit: "Fahrenheit",
-    kelvin: "Kelvin"
+    hourly_forecast: "Hourly Forecast",
+    search_placeholder: "Address, City, or Zip Code"
   },
   ES: {
     current: "Clima Actual",
@@ -39,7 +40,9 @@ const DICTIONARY = {
     precip: "Precip",
     celsius: "Celsius",
     fahrenheit: "Fahrenheit",
-    kelvin: "Kelvin"
+    kelvin: "Kelvin",
+    hourly_forecast: "Pronóstico por Hora",
+    search_placeholder: "Dirección, Ciudad o Código Postal"
   },
   FR: {
     current: "Météo Actuelle",
@@ -54,7 +57,9 @@ const DICTIONARY = {
     precip: "Précip",
     celsius: "Celsius",
     fahrenheit: "Fahrenheit",
-    kelvin: "Kelvin"
+    kelvin: "Kelvin",
+    hourly_forecast: "Prévisions Horaires",
+    search_placeholder: "Adresse, Ville ou Code Postal"
   },
   DE: {
     current: "Aktuelles Wetter",
@@ -69,7 +74,9 @@ const DICTIONARY = {
     precip: "Niederschlag",
     celsius: "Celsius",
     fahrenheit: "Fahrenheit",
-    kelvin: "Kelvin"
+    kelvin: "Kelvin",
+    hourly_forecast: "Stündliche Vorhersage",
+    search_placeholder: "Adresse, Stadt oder Postleitzahl"
   }
 };
 
@@ -89,9 +96,12 @@ function App() {
   return (
     <div className="min-h-screen bg-body-gradient text-white font-sans selection:bg-cyan-500/30 flex justify-center overflow-x-hidden">
 
-      {/* V7.0 CONTAINER: Centered & Max-Width - LINEAR STACK */}
-      {/* V7.0 CONTAINER: Centered & Max-Width - LINEAR STACK */}
-      {/* Added mx-auto, px-4, w-full, max-w-7xl to guarantees centering */}
+      {/* 
+          V7.0 CONTAINER ARCHITECTURE
+          - Centered layout with max-w-7xl
+          - Responsive padding (px-4 mobile, px-8 desktop)
+          - Linear vertical stack (Header -> Search -> Favorites -> Main -> Footer)
+      */}
       <div className="w-full min-h-screen px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-8 py-8">
 
         {/* 1. HEADER (Logo & Language) */}
@@ -104,6 +114,7 @@ function App() {
               onSearch={searchCity}
               onSelect={loadWeather}
               recentLocations={recentLocations}
+              t={t}
             />
           </div>
         </div>

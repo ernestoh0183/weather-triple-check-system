@@ -12,12 +12,14 @@ import { getWeatherStatus } from '../utils/weatherCodes';
 /**
  * ForecastChart Component
  * Visualizes the hourly temperature forecast with an interactive Chart.js line graph.
- * Features:
- * features:
+ * 
+ * FEATURES:
  * - Dynamic Time Range (6h, 12h, 24h)
- * - Unit Toggles (C, F, K) can be overlayed
- * - X-Axis Extension strip for precipitation and weather icons
- * - Mobile Optimized: Horizontal scroll container (1000px min-width) prevents data cramping.
+ * - Multi-Unit Toggles (Celsius/Fahrenheit/Kelvin)
+ * - X-Axis Extension for Precipitation & Weather Icons
+ * - Mobile Optimized: 1000px virtual scroll canvas
+ * 
+ * @author Rodrigo.us
  */
 export function ForecastChart({ weatherData, t }) {
     // State Controls

@@ -18,79 +18,22 @@ A professional-grade, high-performance weather dashboard designed with a "Glass 
 
 ### UX & Design
 *   **"Glass Dark" UI**: A custom-engineered design language using deep blues `#00205B`, neon cyan `#5BC0DE`, and translucent glassmorphism effects.
-*   **Mobile-First PWA**: Fully optimized for mobile installation (A2HS). Works offline via Service Worker.
-*   **Responsive Layout**: Centered Flexbox architecture with **Scroll-Snap Data Visualization**:
-    *   *Charts*: 1000px virtual canvas for readability on small screens.
-    *   *Grid*: Horizontal scrolling for 7-day forecast cards.
+*   **Triple-Check Color System™**: Cognitive color coding for instant data recognition:
+    *   **Cyan**: Celsius / Lows (Cold)
+    *   **White**: Fahrenheit (Neutral/Standard)
+    *   **Amber**: Kelvin (Scientific/Heat)
+    *   **Red**: Highs (Extreme)
+*   **Mobile-First PWA**: Fully optimized for mobile installation (A2HS).
+    *   **Strategy**: Network-First (Fresh Content) with robust offline fallback.
+*   **Responsive Layout**: Centered Flexbox architecture with **Scroll-Snap Data Visualization**.
 
-## 🛠️ Technology Stack
+## 🌍 Internationalization (I18n)
 
-This project is built with a modern, performance-focused stack:
-
-*   **Frontend**: React 18 + Vite (Blazing fast HMR and build)
-*   **Styling**: Vanilla CSS + Custom "Utility-Class" System (Zero-dependency, high performance)
-*   **Data Source**: [Open-Meteo API](https://open-meteo.com/) (Free, Non-Commercial, No Key Required)
-    *   *Endpoints used*: Forecast, Geocoding
-*   **Visualization**: Chart.js with `react-chartjs-2` wrapper.
-*   **Icons**: Lucide React (Feather icons).
-*   **State**: React Hooks (`useState`, `useEffect`, `useRef`) + LocalStorage API.
-
-## 📂 Project Structure
-
-```bash
-src/
-├── components/           # UI Presentation Layer
-│   ├── FavoriteCityCard.jsx  # Glass card for saved cities
-│   ├── FavoritesGrid.jsx     # Horizontal scroll container
-│   ├── ForecastChart.jsx     # 24h Trend Analysis Chart
-│   ├── Header.jsx            # App Branding & Navigation
-│   ├── SearchBar.jsx         # Smart Search Input
-│   ├── WeatherHero.jsx       # Main Triple-Check Display
-│   └── WeeklyForecast.jsx    # 7-Day Prediction Grid
-├── hooks/
-│   └── useWeather.js     # Custom Hook: State management & Logic
-├── services/
-│   └── weatherApi.js     # API Service Layer (Caching, Fetching, Formatting)
-├── App.css               # Global Design System (Variables, Reset, Utils)
-└── main.jsx              # Application Entry Point
-```
-
-## � Installation & Setup
-
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/rodrigo-us/weather-triple-check.git
-    cd weather-triple-check
-    ```
-
-2.  **Install Dependencies**
-    ```bash
-    npm install
-    ```
-
-3.  **Start Development Server**
-    ```bash
-    npm run dev
-    ```
-    Access the app at `http://localhost:5173`
-
-4.  **Build for Production**
-    ```bash
-    npm run build
-    ```
-
-## 📱 PWA Implementation
-
-This application is configured as a Progressive Web App (PWA).
-*   **Manifest**: `public/manifest.json` configured with "Standalone" display.
-*   **Theme**: Optimized for Dark Mode/OLED screens (`#0B1120`).
-*   **Icons**: High-res maskable icons included for iOS and Android home screens.
-
-## 🌍 Internationalization
-
-The interface supports dynamic text replacement. Currently configured for:
-*   **EN** (English - US)
-*   *Architecture ready for ES, FR, DE expansion.*
+The interface features a dynamic language engine supporting instant switching between:
+*   🇺🇸 **EN** (English - US)
+*   🇪🇸 **ES** (Español)
+*   🇫🇷 **FR** (Français)
+*   🇩🇪 **DE** (Deutsch)
 
 ---
 **Architected by Rodrigo.us**
