@@ -24,6 +24,7 @@ const DICTIONARY = {
     precip: "Precip",
     celsius: "Celsius",
     fahrenheit: "Fahrenheit",
+    kelvin: "Kelvin",
     hourly_forecast: "Hourly Forecast",
     search_placeholder: "Address, City, or Zip Code"
   },

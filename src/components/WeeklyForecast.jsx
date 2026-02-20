@@ -57,13 +57,12 @@ export function WeeklyForecast({ daily, t }) {
 
             {/* CARD GRID CONTAINER: Horizontal scroll on mobile, grid on desktop */}
             <div
-                className="flex gap-4 pb-2 no-scrollbar md:grid md:grid-cols-7 md:gap-4 md:overflow-visible"
-                style={{ overflowX: 'auto', minWidth: '100%' }}
+                className="weekly-forecast-list flex gap-4 pb-2 no-scrollbar md:grid md:grid-cols-7 md:gap-4 md:overflow-visible"
             >
                 {days.map((day, idx) => (
                     <div
                         key={idx}
-                        className="glass-card py-3 px-1 flex flex-col items-center gap-1 rounded-xl border border-white/5 bg-white/5 md:min-w-0 flex-shrink-0 snap-center hover:bg-white/10 transition-colors"
+                        className="glass-card py-3 px-1 flex flex-col items-center gap-1 rounded-xl border border-white/5 bg-white/5 md:min-w-0 flex-shrink-0 snap-center hover:bg-white/10 hover-scale"
                         style={{ minWidth: '130px' }}
                     >
                         {/* TOP: DAY */}
