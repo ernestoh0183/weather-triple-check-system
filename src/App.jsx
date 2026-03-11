@@ -37,6 +37,7 @@ import { ForecastChart } from './components/ForecastChart';
 import { WeeklyForecast } from './components/WeeklyForecast';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { InteractiveBackground } from './components/InteractiveBackground';
 import { Loader2 } from 'lucide-react';
 import './App.css';
 
@@ -64,9 +65,12 @@ function App() {
     const t = DICTIONARY[lang]; // EN: Active translation slice / ES: Slice de traducción activo
 
     return (
-        // EN: Full-screen wrapper with the animated glassmorphism body gradient defined in App.css.
-        // ES: Wrapper de pantalla completa con el gradiente de fondo glassmorphism animado definido en App.css.
-        <div className="min-h-screen bg-body-gradient text-white font-sans selection:bg-cyan-500/30 flex justify-center overflow-x-hidden">
+        // EN: Full-screen wrapper.
+        // ES: Wrapper de pantalla completa.
+        <div className="min-h-screen text-white font-sans selection:bg-cyan-500/30 flex justify-center overflow-x-hidden relative">
+
+            {/* EN: Interactive SVG Background / ES: Fondo SVG interactivo */}
+            <InteractiveBackground />
 
             {/*
              * EN: V7.0 CONTAINER ARCHITECTURE
