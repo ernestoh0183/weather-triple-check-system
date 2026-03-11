@@ -1,154 +1,241 @@
 /**
  * InteractiveBackground.jsx
  * ============================================================
- * EN: Ambient SVG background animation that tracks the user's mouse pointer.
- *     Uses the Triple-Check™ color logic to create glowing overlapping
- *     orbs (Cyan for Celsius, White for Fahrenheit, Amber for Kelvin, Red for Danger).
- *     Coordinates are handled via CSS variables updated on window `mousemove`
- *     to prevent costly React re-renders and achieve smooth 60fps performance.
+ * EN: Ambient Canvas particle background animation.
+ *     Creates hundreds of small dots that follow the mouse cursor
+ *     and scatter/disperse when the user clicks.
+ *     Uses the specific color palette: Cyan, White, Yellow, Blue.
+ *     Runs on a high-performance requestAnimationFrame loop.
  *
- * ES: Animación de fondo SVG ambiental que sigue el puntero del mouse del usuario.
- *     Usa la lógica de colores Triple-Check™ para crear orbes brillantes superpuestos
- *     (Cian para Celsius, Blanco para Fahrenheit, Ámbar para Kelvin, Rojo para Peligro).
- *     Las coordenadas se manejan mediante variables CSS actualizadas en el `mousemove` de la ventana
- *     para prevenir costosos re-renders de React y lograr un rendimiento fluido a 60fps.
+ * ES: Animación de fondo de partículas en Canvas.
+ *     Crea cientos de puntos pequeños que siguen el cursor del mouse
+ *     y se dispersan cuando el usuario hace clic.
+ *     Usa la paleta de colores específica: Cian, Blanco, Amarillo, Azul.
+ *     Se ejecuta en un bucle requestAnimationFrame de alto rendimiento.
  * ============================================================
  * @author Rodrigo.us
- * @version 7.0
+ * @version 7.1
  */
 
 import { useEffect, useRef } from 'react';
 
 export function InteractiveBackground() {
-    const bgRef = useRef(null);
+    const canvasRef = useRef(null);
 
-    // --------------------------------------------------------
-    // EN: High-performance mouse tracker using CSS Custom Properties.
-    //     Updates `--mouse-x` and `--mouse-y` dynamically on the wrapper element.
-    // ES: Rastreador de mouse de alto rendimiento usando Propiedades Personalizadas CSS.
-    //     Actualiza `--mouse-x` y `--mouse-y` dinámicamente en el elemento contenedor.
-    // --------------------------------------------------------
     useEffect(() => {
-        const handleMouseMove = (e) => {
-            if (bgRef.current) {
-                // Ensure values are numbers mapped to viewport client coordinates
-                bgRef.current.style.setProperty('--mouse-x', `${e.clientX}px`);
-                bgRef.current.style.setProperty('--mouse-y', `${e.clientY}px`);
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext('2d');
+        let animationFrameId;
+
+        // Configuration
+        const colors = [
+            '#5BC0DE', // Cyan
+            '#FFFFFF', // White
+            '#FBBF24', // Yellow/Amber
+            '#3B82F6'  // Blue (Light enough to be seen on dark bg)
+        ];
+        
+        let particles = [];
+        const numParticles = 120; // Number of dots
+        
+        // Mouse state tracking
+        let mouse = {
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            radius: 150,    // Radius for repel effect
+            isClicking: false
+        };
+
+        // Resize handler to keep canvas full screen
+        const resize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init(); // Re-initialize particles on resize to spread them out
+        };
+
+        // Mouse Event Listeners
+        const onMouseMove = (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        };
+
+        const onMouseDown = () => {
+            mouse.isClicking = true;
+            mouse.radius = 300; // Increase radius to scatter widely
+        };
+
+        const onMouseUp = () => {
+            mouse.isClicking = false;
+            mouse.radius = 150; // Restore normal radius
+        };
+
+        // Touch support for mobile devices
+        const onTouchMove = (e) => {
+            if (e.touches.length > 0) {
+                mouse.x = e.touches[0].clientX;
+                mouse.y = e.touches[0].clientY;
             }
         };
 
-        window.addEventListener('mousemove', handleMouseMove);
-        
-        // Initial setup in case mouse hasn't moved yet (center of screen)
-        if (bgRef.current) {
-            bgRef.current.style.setProperty('--mouse-x', `${window.innerWidth / 2}px`);
-            bgRef.current.style.setProperty('--mouse-y', `${window.innerHeight / 2}px`);
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mouseup', onMouseUp);
+        window.addEventListener('touchmove', onTouchMove);
+        window.addEventListener('touchstart', onMouseDown);
+        window.addEventListener('touchend', onMouseUp);
+
+        // Particle Class
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                // Base positions are used to wander around
+                this.baseX = x;
+                this.baseY = y;
+                
+                // Random size between 1.5px and 3.5px
+                this.size = Math.random() * 2 + 1.5;
+                
+                // Random color from pallete
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Physics properties
+                this.density = (Math.random() * 30) + 1;
+                this.friction = 0.92;
+                this.vx = 0;
+                this.vy = 0;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.fillStyle = this.color;
+                // Adding a slight glow to each dot
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                // Vector pointing from particle to mouse
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // Normalize the direction vector
+                let forceDirectionX = dx / distance;
+                let forceDirectionY = dy / distance;
+
+                // Max distance, past that the force is 0
+                let maxDistance = mouse.radius;
+                // Force gets stronger as it gets closer 
+                let force = (maxDistance - distance) / maxDistance;
+                
+                // Direction of force: 
+                // If clicking, REPEL (scatter). 
+                // If not clicking, ATTRACT (follow) slightly if far, or just idle.
+                // To create the "follow mouse" effect, we apply a gentle pull towards the mouse globally,
+                // but if it gets too close, it swirls.
+                
+                let directionMultiplier = mouse.isClicking ? -5 : 0.5;
+
+                // Application of force based on distance
+                if (distance < mouse.radius) {
+                    this.vx += forceDirectionX * force * this.density * directionMultiplier;
+                    this.vy += forceDirectionY * force * this.density * directionMultiplier;
+                } else {
+                    // Gentle global attraction to mouse so they "follow" over time
+                    // Very weak force so it looks like a swarm
+                    if (!mouse.isClicking) {
+                        this.vx += dx * 0.0001 * this.density;
+                        this.vy += dy * 0.0001 * this.density;
+                    }
+                }
+
+                // Add some wandering/noise so they aren't static
+                this.vx += (Math.random() - 0.5) * 0.2;
+                this.vy += (Math.random() - 0.5) * 0.2;
+
+                // Apply friction
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+
+                // Move particle
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Boundary collision (bounce off walls gently)
+                if (this.x < 0) { this.x = 0; this.vx *= -1; }
+                if (this.x > canvas.width) { this.x = canvas.width; this.vx *= -1; }
+                if (this.y < 0) { this.y = 0; this.vy *= -1; }
+                if (this.y > canvas.height) { this.y = canvas.height; this.vy *= -1; }
+            }
         }
 
-        return () => window.removeEventListener('mousemove', handleMouseMove);
+        const init = () => {
+            particles = [];
+            for (let i = 0; i < numParticles; i++) {
+                // Spawn randomly across the screen initially
+                let x = Math.random() * canvas.width;
+                let y = Math.random() * canvas.height;
+                particles.push(new Particle(x, y));
+            }
+        };
+
+        const animate = () => {
+            // Semi-transparent clear for trailing effect (optional, set alpha 1 for sharp dots)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+            animationFrameId = requestAnimationFrame(animate);
+        };
+
+        // Start
+        resize(); // sets dimensions and calls init
+        animate();
+
+        // Cleanup
+        return () => {
+            window.removeEventListener('resize', resize);
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mousedown', onMouseDown);
+            window.removeEventListener('mouseup', onMouseUp);
+            window.removeEventListener('touchmove', onTouchMove);
+            window.removeEventListener('touchstart', onMouseDown);
+            window.removeEventListener('touchend', onMouseUp);
+            cancelAnimationFrame(animationFrameId);
+        };
     }, []);
 
-    // --------------------------------------------------------
-    // EN: Base styles for the interactive layer and SVG filter setup.
-    // ES: Estilos base para la capa interactiva y configuración del filtro SVG.
-    // --------------------------------------------------------
     const styles = {
         wrapper: {
             position: 'fixed',
             inset: 0,
             overflow: 'hidden',
-            zIndex: -1,         // Always behind content
-            pointerEvents: 'none', // Allow clicks to pass through
+            zIndex: -1,
+            pointerEvents: 'none', // Allow clicks to pass through to underlying UI
             background: 'linear-gradient(-45deg, #00102b, #00205B, #003070, #001a4d)',
             backgroundSize: '400% 400%',
             animation: 'bgGradient 15s ease infinite',
         },
-        // The container that follows the mouse using CSS transforms
-        tracker: {
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: '100vw',
-            height: '100vh',
-            // Use CSS transform for hardware-accelerated movement.
-            // Using clamp to ensure it doesn't break limits if needed.
-            transform: 'translate(calc(var(--mouse-x, 50vw) - 50vw), calc(var(--mouse-y, 50vh) - 50vh))',
-            // Add a slight spring/easing effect using transition on transform
-            transition: 'transform 0.4s cubic-bezier(0.1, 0.9, 0.2, 1)',
-            willChange: 'transform',
-        },
-        // Setup for the blurry SVG blobs
-        blobContainer: {
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '800px',
-            height: '800px',
-            transform: 'translate(-50%, -50%)',
-            filter: 'url(#gooey-blur)', 
-            opacity: 0.6, // Overall ambient opacity
-        },
-        blob: (color, offsetX, offsetY, delay) => ({
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '300px',
-            height: '300px',
-            background: color,
-            borderRadius: '50%',
-            mixBlendMode: 'screen', // Beautiful light-additive blending
-            // Complex ambient animation for organic feel
-            animation: `ambient-float 8s ease-in-out infinite alternate`,
-            animationDelay: `${delay}s`,
-            transform: `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px))`,
-        })
+        canvas: {
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'auto', // We need events on the canvas wrapper or capture them from window
+            // Setting the canvas to pointer-events none allows the window listeners to catch mouse movements 
+            // from Anywhere on the page without blocking button clicks.
+        }
     };
 
     return (
-        <div ref={bgRef} style={styles.wrapper}>
-            
-            {/* EN: SVG Filter Definitions for the "Gooey" Blur Effect
-                ES: Definiciones de Filtro SVG para el efecto de Desenfoque "Gooey" */}
-            <svg style={{ position: 'absolute', width: 0, height: 0 }}>
-                <defs>
-                    <filter id="gooey-blur">
-                        <feGaussianBlur in="SourceGraphic" stdDeviation="60" result="blur" />
-                        <feColorMatrix in="blur" mode="matrix" values="
-                            1 0 0 0 0  
-                            0 1 0 0 0  
-                            0 0 1 0 0  
-                            0 0 0 18 -8" result="gooey" />
-                        <feBlend in="SourceGraphic" in2="gooey" />
-                    </filter>
-                </defs>
-            </svg>
-
-            {/* EN: Style block injecting keyframes specifically for the ambient motion
-                ES: Bloque de estilo que inyecta keyframes específicamente para el movimiento ambiental */}
-            <style>
-                {`
-                @keyframes ambient-float {
-                    0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-                    33% { transform: translate(calc(-50% + 50px), calc(-50% - 30px)) scale(1.1) rotate(10deg); }
-                    66% { transform: translate(calc(-50% - 40px), calc(-50% + 50px)) scale(0.9) rotate(-10deg); }
-                    100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-                }
-                `}
-            </style>
-
-            <div style={styles.tracker}>
-                <div style={styles.blobContainer}>
-                    {/* TRIPLE-CHECK™ COLORS */}
-                    {/* Cyan / Celsius */}
-                    <div style={styles.blob('#5BC0DE', -80, -60, 0)}></div>
-                    {/* Amber / Kelvin */}
-                    <div style={styles.blob('#FBBF24', 80, 50, -2)}></div>
-                    {/* Red / Danger */}
-                    <div style={styles.blob('#FF6B6B', -50, 90, -4)}></div>
-                    {/* White / Fahrenheit (Center Core) */}
-                    <div style={styles.blob('#FFFFFF', 20, -20, -6)}></div>
-                </div>
-            </div>
+        <div style={styles.wrapper}>
+            <canvas ref={canvasRef} style={{...styles.canvas, pointerEvents: 'none'}} />
         </div>
     );
 }

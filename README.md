@@ -20,7 +20,7 @@
 | Feature (EN) | Funcionalidad (ES) |
 |---|---|
 | **Triple-Check™ Display**: Live temps in °C, °F & K with daily H/L | **Display Triple-Check™**: Temps en vivo en °C, °F y K con Máx/Mín diario |
-| **Interactive SVG Background**: High-performance mouse-tracking orbs | **Fondo SVG Interactivo**: Orbes de alto rendimiento que siguen el mouse |
+| **Interactive Canvas Background**: High-performance swarming particles | **Fondo Canvas Interactivo**: Partículas de alto rendimiento tipo enjambre |
 | **Global Smart Search**: Debounced city lookup via Open-Meteo Geocoding | **Búsqueda Global Inteligente**: Búsqueda de ciudades con debounce |
 | **Geolocation**: One-tap My Location via browser API | **Geolocalización**: Mi Ubicación con un toque via API del navegador |
 | **7-Day Forecast Grid**: Icons, precipitation %, and Triple-Check temps | **Cuadrícula de 7 Días**: Iconos, precipitación % y temps Triple-Check |
@@ -73,7 +73,7 @@ src/
 ├── assets/
 │   └── logo.jpg               # Rodrigo.us brand logo / Logo de marca
 ├── components/
-│   ├── InteractiveBackground.jsx # SVG mouse tracker / Rastreador de mouse SVG
+│   ├── InteractiveBackground.jsx # Canvas particle swarm / Enjambre de partículas Canvas
 │   ├── Header.jsx             # Branding + Language Selector / Marca + Selector de idioma
 │   ├── Footer.jsx             # Copyright + Credits / Derechos + Créditos
 │   ├── SearchBar.jsx          # Debounced city search / Búsqueda de ciudades con debounce
