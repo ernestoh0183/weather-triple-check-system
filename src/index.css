@@ -1,90 +1,83 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+@import "tailwindcss";
 
 :root {
-  --bg-primary: #00205B;
-  --bg-secondary: #00102b;
-  --accent: #5BC0DE; /* Cyan */
-  --accent-glow: rgba(91, 192, 222, 0.3);
-  --text-primary: #FFFFFF;
-  --glass-border: rgba(91, 192, 222, 0.3); /* Explicit request */
-  --glass-bg: rgba(0, 32, 91, 0.6); /* Explicit request */
+  --bg-deep: #040d21;
+  --bg-mid: #081a3e;
+  --bg-accent: #0c2658;
+  --glass-bg: rgba(8, 22, 54, 0.72);
+  --glass-bg-strong: rgba(8, 20, 48, 0.92);
+  --glass-border: rgba(56, 189, 248, 0.24);
+  --cyan-accent: #38bdf8;
+  --amber-accent: #fbbf24;
+  --text-primary: #f8fafc;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: 'Inter', sans-serif;
-  background: linear-gradient(-45deg, #00102b, #00205B, #003070, #001a4d);
-  background-size: 400% 400%;
-  animation: bgGradient 15s ease infinite;
-  color: var(--text-primary);
-  min-height: 100vh;
-  overflow-x: hidden;
-  line-height: 1.5;
-}
-
-@keyframes bgGradient {
-  0% {
-    background-position: 0% 50%;
+@layer base {
+  html {
+    background-color: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
-  50% {
-    background-position: 100% 50%;
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background: linear-gradient(135deg, #030a1a 0%, #071738 45%, #0b2454 100%);
+    overflow-x: clip;
+    padding-bottom: env(safe-area-inset-bottom);
   }
-  100% {
-    background-position: 0% 50%;
+
+  :focus-visible {
+    outline: 2px solid var(--cyan-accent);
+    outline-offset: 2px;
   }
 }
 
-.glass-panel {
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  padding: 1.5rem;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.input-glass {
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--accent);
-  color: white;
-  padding: 1rem;
-  border-radius: 8px;
-  width: 100%;
-  outline: none;
-  font-size: 1rem;
-  transition: all 0.3s ease;
+.glass-subcard {
+  background: rgba(15, 34, 74, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 0.875rem;
 }
 
-.input-glass:focus {
-  box-shadow: 0 0 15px var(--accent-glow);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.6s ease-out forwards;
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Scrollbar tweaks for fav list */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(91, 192, 222, 0.2);
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(91, 192, 222, 0.4);
+.animate-fade-in {
+  animation: fadeIn 0.35s ease-out forwards;
 }

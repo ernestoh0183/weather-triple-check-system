@@ -1,65 +1,66 @@
-import { X, Sun, Cloud, CloudRain, Snowflake, Loader2 } from 'lucide-react';
-import { formatTemp } from '../services/weatherApi';
+/**
+ * FavoriteCityCard.jsx — Touch-First Recent Location Pill
+ */
 
-export function FavoriteCityCard({ city, weather, onSelect, onRemove }) {
+import { X, Loader2 } from 'lucide-react';
+import { formatTripleTemp } from '../utils/weatherMath';
+import { getWeatherStatus } from '../utils/weatherCodes';
 
-    const getIcon = (code) => {
-        if (code === undefined || code === null) return <Sun size={14} className="text-amber-400" />;
-        if (code <= 3) return <Sun size={14} className="text-amber-400" />;
-        if (code <= 48) return <Cloud size={14} className="text-gray-400" />;
-        if (code <= 82) return <CloudRain size={14} className="text-blue-400" />;
-        return <Snowflake size={14} className="text-white" />;
-    };
-
-    // Use correct keys from new API response (temperature_2m)
-    // Fallback to legacy keys if somehow old data persists
+export function FavoriteCityCard({ city, weather, isActive, lang, t, onSelect, onRemove }) {
     const tempVal = weather?.temperature_2m ?? weather?.temperature;
     const codeVal = weather?.weather_code ?? weather?.weathercode;
+    const isDayVal = weather?.is_day ?? 1;
 
-    const temps = weather ? formatTemp(tempVal) : null;
+    const temps = weather ? formatTripleTemp(tempVal) : null;
+    const status = weather ? getWeatherStatus(codeVal, isDayVal, lang) : null;
 
     return (
         <div
-            onClick={() => onSelect(city)}
-            className="group relative flex items-center gap-2 px-3 py-1.5 rounded-full cursor-pointer transition-all snap-center shadow-lg hover:scale-105"
-            style={{
-                minWidth: '100px',
-                backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255, 255, 255, 0.2)'
-            }}
+            className={`inline-flex items-center rounded-2xl border backdrop-blur-md transition-all shadow-md ${
+                isActive
+                    ? 'bg-sky-500/20 border-sky-400/75 shadow-[0_0_16px_rgba(56,189,248,0.22)]'
+                    : 'bg-slate-900/70 border-white/15 hover:border-sky-400/50'
+            }`}
         >
-            {/* DELETE BUTTON (Visible on Hover) */}
             <button
-                className="absolute -top-1.5 -right-1.5 bg-red-500/80 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 shadow-lg"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove(city.id);
-                }}
+                type="button"
+                onClick={() => onSelect(city)}
+                className="min-h-[44px] flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 text-left cursor-pointer rounded-l-2xl"
             >
-                <X size={12} />
+                <span
+                    className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-sm shrink-0"
+                    aria-hidden="true"
+                >
+                    {weather ? status.icon : <Loader2 size={14} className="animate-spin text-sky-300" />}
+                </span>
+
+                <span className="flex flex-col leading-tight">
+                    <span className="text-white font-bold text-xs sm:text-sm truncate max-w-[120px]">
+                        {city.name}
+                    </span>
+                    {temps ? (
+                        <span className="flex items-center gap-1 text-[11px] font-mono-tech font-bold mt-0.5 whitespace-nowrap">
+                            <span className="text-sky-300">{temps.formatted.c}</span>
+                            <span className="text-slate-500" aria-hidden="true">|</span>
+                            <span className="text-slate-100">{temps.formatted.f}</span>
+                            <span className="text-slate-500" aria-hidden="true">|</span>
+                            <span className="text-amber-300">{temps.formatted.k}</span>
+                        </span>
+                    ) : (
+                        <span className="text-slate-400 text-[11px] mt-0.5">...</span>
+                    )}
+                </span>
             </button>
 
-            {/* ICON */}
-            <div className="p-1.5 bg-white/5 rounded-full">
-                {weather ? getIcon(codeVal) : <Loader2 size={14} className="animate-spin text-cyan" />}
-            </div>
-
-            {/* INFO */}
-            <div className="flex flex-col">
-                <span className="text-white font-bold text-xs leading-tight truncate max-w-[100px]">{city.name}</span>
-                {weather ? (
-                    <div className="flex items-center gap-1.5 text-[9px] font-mono font-bold mt-0.5">
-                        <span className="text-cyan">{temps?.c}</span>
-                        <span className="text-white/20">|</span>
-                        <span className="text-white">{temps?.f}</span>
-                        <span className="text-white/20">|</span>
-                        <span className="text-amber">{temps?.k}</span>
-                    </div>
-                ) : (
-                    <span className="text-white/30 text-[10px]">Loading...</span>
-                )}
-            </div>
+            <button
+                type="button"
+                onClick={() => onRemove(city.id)}
+                aria-label={`${t.remove_favorite}: ${city.name}`}
+                title={t.remove_favorite}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-300 hover:text-rose-300 hover:bg-rose-500/15 rounded-r-2xl transition-colors cursor-pointer"
+            >
+                <X size={15} aria-hidden="true" />
+            </button>
         </div>
     );
 }

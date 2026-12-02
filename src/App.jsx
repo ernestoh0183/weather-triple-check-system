@@ -1,35 +1,11 @@
 /**
- * App.jsx — Root Application Component
- * ============================================================
- * EN: The root component of the Triple-Check™ Weather System (v7.0).
- *     Serves as the top-level orchestrator for the entire UI tree:
- *       1. Initializes the `useWeather` custom hook for all weather state & actions.
- *       2. Manages the active language state and derives the translation object `t`.
- *       3. Renders the full page layout: Header → Search → Favorites → Hero → Chart → Weekly → Footer.
- *
- *     Layout Architecture:
- *       - Outer wrapper: full-screen flex container with animated body gradient.
- *       - Inner wrapper: max-width (7xl) centered column with responsive padding.
- *       - Main section: narrower max-width (5xl) for content readability.
- *
- * ES: El componente raíz del Sistema de Clima Triple-Check™ (v7.0).
- *     Sirve como el orquestador de nivel superior para todo el árbol de UI:
- *       1. Inicializa el hook personalizado `useWeather` para todo el estado y acciones del clima.
- *       2. Gestiona el estado del idioma activo y deriva el objeto de traducción `t`.
- *       3. Renderiza el diseño completo: Header → Búsqueda → Favoritos → Hero → Gráfica → Semanal → Footer.
- *
- *     Arquitectura del Layout:
- *       - Wrapper exterior: contenedor flex de pantalla completa con gradiente animado de fondo.
- *       - Wrapper interior: columna centrada de ancho máximo (7xl) con padding responsivo.
- *       - Sección principal: ancho máximo más angosto (5xl) para mejor legibilidad del contenido.
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
+ * App.jsx — Root Orchestrator for Weather Triple-Check™ System v8.0
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { MapPin, RefreshCw, AlertCircle, Compass, Loader2 } from 'lucide-react';
 import { useWeather } from './hooks/useWeather';
-import { DICTIONARY } from './utils/i18n';
+import { DICTIONARY, HTML_LANG_MAP, detectInitialLanguage, formatCountryName } from './utils/i18n';
 import { SearchBar } from './components/SearchBar';
 import { FavoritesGrid } from './components/FavoritesGrid';
 import { WeatherHero } from './components/WeatherHero';
@@ -38,140 +14,268 @@ import { WeeklyForecast } from './components/WeeklyForecast';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { InteractiveBackground } from './components/InteractiveBackground';
-import { Loader2 } from 'lucide-react';
 import './App.css';
 
+const QUICK_CITIES = [
+    {
+        id: 3530597,
+        name: 'Mexico City',
+        names: { EN: 'Mexico City', ES: 'Ciudad de México', FR: 'Mexico', DE: 'Mexiko-Stadt' },
+        admin1: 'CDMX',
+        country: 'Mexico',
+        country_code: 'MX',
+        latitude: 19.4285,
+        longitude: -99.1277
+    },
+    {
+        id: 3117735,
+        name: 'Madrid',
+        names: { EN: 'Madrid', ES: 'Madrid', FR: 'Madrid', DE: 'Madrid' },
+        admin1: 'Madrid',
+        country: 'Spain',
+        country_code: 'ES',
+        latitude: 40.4165,
+        longitude: -3.7026
+    },
+    {
+        id: 3688689,
+        name: 'Bogota',
+        names: { EN: 'Bogotá', ES: 'Bogotá', FR: 'Bogota', DE: 'Bogotá' },
+        admin1: 'Bogotá D.C.',
+        country: 'Colombia',
+        country_code: 'CO',
+        latitude: 4.6097,
+        longitude: -74.0818
+    },
+    {
+        id: 3435910,
+        name: 'Buenos Aires',
+        names: { EN: 'Buenos Aires', ES: 'Buenos Aires', FR: 'Buenos Aires', DE: 'Buenos Aires' },
+        admin1: 'Buenos Aires',
+        country: 'Argentina',
+        country_code: 'AR',
+        latitude: -34.6132,
+        longitude: -58.3772
+    },
+    {
+        id: 5128581,
+        name: 'New York',
+        names: { EN: 'New York', ES: 'Nueva York', FR: 'New York', DE: 'New York' },
+        admin1: 'New York',
+        country: 'United States',
+        country_code: 'US',
+        latitude: 40.7143,
+        longitude: -74.006
+    },
+    {
+        id: 1850147,
+        name: 'Tokyo',
+        names: { EN: 'Tokyo', ES: 'Tokio', FR: 'Tokyo', DE: 'Tokio' },
+        admin1: '',
+        country: 'Japan',
+        country_code: 'JP',
+        latitude: 35.6895,
+        longitude: 139.6917
+    }
+];
+
+const ERROR_KEY_MAP = {
+    GEO_UNSUPPORTED: 'geo_unsupported',
+    GEO_DENIED: 'geo_denied',
+    GEO_TIMEOUT: 'geo_timeout',
+    GEO_ERROR: 'geo_error',
+    FETCH_ERROR: 'fetch_error'
+};
+
+function WeatherSkeleton({ label }) {
+    return (
+        <div aria-busy="true" aria-label={label} className="flex flex-col gap-5">
+            <div className="glass-card p-5 sm:p-8 animate-pulse">
+                <div className="h-8 w-44 bg-white/10 rounded-lg mb-2" />
+                <div className="h-4 w-32 bg-white/10 rounded-lg mb-6" />
+                <div className="grid grid-cols-3 gap-3 mb-6">
+                    <div className="h-28 bg-white/10 rounded-xl" />
+                    <div className="h-28 bg-white/10 rounded-xl" />
+                    <div className="h-28 bg-white/10 rounded-xl" />
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="h-16 bg-white/10 rounded-xl" />
+                    ))}
+                </div>
+            </div>
+            <div className="glass-card h-64 animate-pulse" />
+        </div>
+    );
+}
+
 function App() {
-    // --------------------------------------------------------
-    // EN: Weather hook — provides all state (currentCity, weatherData, loading, error,
-    //     recentLocations) and action functions (searchCity, loadWeather, removeFromHistory).
-    // ES: Hook del clima — provee todo el estado (currentCity, weatherData, loading, error,
-    //     recentLocations) y funciones de acción (searchCity, loadWeather, removeFromHistory).
-    // --------------------------------------------------------
     const {
         currentCity,
         weatherData,
         loading,
+        locating,
         error,
         recentLocations,
         searchCity,
         loadWeather,
+        refreshWeather,
+        locateUser,
         removeFromHistory
     } = useWeather();
 
-    // EN: Language state — defaults to English. Drives all UI text through the `t` object.
-    // ES: Estado del idioma — por defecto Inglés. Alimenta todo el texto de la UI mediante el objeto `t`.
-    const [lang, setLang] = useState('EN');
-    const t = DICTIONARY[lang]; // EN: Active translation slice / ES: Slice de traducción activo
+    const [lang, setLang] = useState(detectInitialLanguage);
+    const t = DICTIONARY[lang] || DICTIONARY.EN;
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('weather_lang', lang);
+        } catch {
+            // Ignore private mode restrictions
+        }
+        document.documentElement.lang = HTML_LANG_MAP[lang] || 'en';
+        document.title = t.page_title;
+    }, [lang, t.page_title]);
+
+    const errorMessage = error ? t[ERROR_KEY_MAP[error]] || t.fetch_error : null;
 
     return (
-        // EN: Full-screen wrapper.
-        // ES: Wrapper de pantalla completa.
-        <div className="min-h-screen text-white font-sans selection:bg-cyan-500/30 flex justify-center overflow-x-hidden relative">
-
-            {/* EN: Interactive SVG Background / ES: Fondo SVG interactivo */}
+        <div className="min-h-dvh text-white relative flex flex-col selection:bg-sky-500/30">
             <InteractiveBackground />
 
-            {/*
-             * EN: V7.0 CONTAINER ARCHITECTURE
-             *   - max-w-7xl centered column layout.
-             *   - px-4 / md:px-8 responsive side padding.
-             *   - gap-8 vertical rhythm between all major sections.
-             *
-             * ES: ARQUITECTURA DE CONTENEDOR V7.0
-             *   - Diseño de columna centrada max-w-7xl.
-             *   - px-4 / md:px-8 padding lateral responsivo.
-             *   - gap-8 ritmo vertical entre todas las secciones principales.
-             */}
-            <div className="w-full min-h-screen px-4 md:px-8 max-w-7xl mx-auto flex flex-col gap-8 py-8">
+            <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1 flex flex-col gap-5 sm:gap-6">
+                <Header
+                    lang={lang}
+                    setLang={setLang}
+                    t={t}
+                    onRefresh={refreshWeather}
+                    canRefresh={Boolean(currentCity && weatherData)}
+                    loading={loading}
+                />
 
-                {/* ── 1. HEADER (Logo & Language / Logo e Idioma) ── */}
-                <Header lang={lang} setLang={setLang} t={t} />
+                <SearchBar
+                    onSearch={searchCity}
+                    onSelect={(city) => loadWeather(city)}
+                    onLocate={() => locateUser(lang)}
+                    locating={locating}
+                    recentLocations={recentLocations}
+                    lang={lang}
+                    t={t}
+                />
 
-                {/* ── 2. SEARCH BAR — Centered, max 2xl wide (Barra de búsqueda — Centrada, máx 2xl de ancho) ── */}
-                <div className="w-full flex justify-center">
-                    <div className="w-full max-w-2xl text-center">
-                        <SearchBar
-                            onSearch={searchCity}
-                            onSelect={loadWeather}
-                            recentLocations={recentLocations}
-                            t={t}
-                        />
-                    </div>
-                </div>
+                <FavoritesGrid
+                    locations={recentLocations}
+                    activeCityId={currentCity?.id}
+                    lang={lang}
+                    t={t}
+                    onSelect={(city) => loadWeather(city)}
+                    onRemove={removeFromHistory}
+                />
 
-                {/* ── 3. FAVORITES RIBBON — Horizontal scroll strip of pinned cities
-                        (Franja de favoritos — tira de ciudades fijadas con scroll horizontal) ── */}
-                <div className="w-full">
-                    <FavoritesGrid
-                        locations={recentLocations}
-                        onSelect={loadWeather}
-                        onRemove={removeFromHistory}
-                    />
-                </div>
-
-                {/* ── MAIN CONTENT STACK — narrower max-w-5xl for reading comfort
-                        (Pila de contenido principal — max-w-5xl más angosta para comodidad de lectura) ── */}
-                <main className="w-full flex flex-col gap-8 max-w-5xl mx-auto">
-
-                    {/* ── 4. HERO SECTION — Current weather display with 3 conditional states:
-                              [Loading spinner] | [Error message] | [Empty prompt] | [Weather data]
-                              (Sección Hero — Visualización del clima actual con 3 estados condicionales) ── */}
-                    <div className="weather-hero-section w-full">
-
-                        {/* EN: Loading spinner — shown while API call is in progress.
-                            ES: Spinner de carga — mostrado mientras la llamada a la API está en curso. */}
-                        {loading && (
-                            <div className="glass-card flex flex-col items-center justify-center gap-4" style={{ minHeight: '300px' }}>
-                                <Loader2 className="animate-spin text-cyan" size={48} />
-                                <span className="tracking-widest text-sm uppercase text-cyan">{t.loading}</span>
+                <main className="w-full flex flex-col gap-5 sm:gap-6 flex-1" aria-live="polite">
+                    {errorMessage && (
+                        <div
+                            role="alert"
+                            className="glass-card p-5 border-rose-400/50 bg-rose-950/40 flex flex-col sm:flex-row items-center justify-between gap-4"
+                        >
+                            <div className="flex items-center gap-3 text-rose-100 text-sm">
+                                <AlertCircle size={20} className="text-rose-300 shrink-0" aria-hidden="true" />
+                                <span>{errorMessage}</span>
                             </div>
-                        )}
+                            <button
+                                type="button"
+                                onClick={() => (currentCity ? refreshWeather() : locateUser(lang))}
+                                className="min-h-[44px] px-4 py-2 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-300/40 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer shrink-0"
+                            >
+                                <RefreshCw size={14} aria-hidden="true" />
+                                {t.retry}
+                            </button>
+                        </div>
+                    )}
 
-                        {/* EN: Error card — shown with a red accent border when a fetch fails.
-                            ES: Tarjeta de error — mostrada con borde rojo cuando una solicitud falla. */}
-                        {error && (
-                            <div className="glass-card" style={{ borderColor: 'red', color: '#ffaaaa' }}>
-                                {error}
+                    {loading && <WeatherSkeleton label={t.loading} />}
+
+                    {!loading && !weatherData && (
+                        <section className="glass-card p-6 sm:p-10 flex flex-col items-center text-center gap-5 animate-fade-in">
+                            <span className="px-3 py-1 rounded-full bg-sky-400/15 border border-sky-400/30 text-sky-300 text-xs font-bold uppercase tracking-widest">
+                                {t.welcome_badge}
+                            </span>
+
+                            <div className="max-w-xl">
+                                <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                                    {t.welcome_title}
+                                </h1>
+                                <p className="text-slate-300 text-sm sm:text-base mt-2">
+                                    {t.welcome_subtitle}
+                                </p>
                             </div>
-                        )}
 
-                        {/* EN: Empty state — initial prompt to guide the user to search for a city.
-                            ES: Estado vacío — aviso inicial para guiar al usuario a buscar una ciudad. */}
-                        {!loading && !weatherData && !error && (
-                            <div className="glass-card flex flex-col items-center justify-center text-white" style={{ minHeight: '300px', opacity: 0.5 }}>
-                                <p className="uppercase tracking-widest">{t.select_city}</p>
+                            <button
+                                type="button"
+                                onClick={() => locateUser(lang)}
+                                disabled={locating}
+                                className="min-h-[48px] px-6 py-3 rounded-2xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-sm inline-flex items-center gap-2.5 shadow-lg shadow-sky-500/25 transition-colors cursor-pointer disabled:opacity-70"
+                            >
+                                {locating ? (
+                                    <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                                ) : (
+                                    <MapPin size={18} aria-hidden="true" />
+                                )}
+                                <span>{locating ? t.locating : t.use_my_location}</span>
+                            </button>
+
+                            <div className="w-full max-w-2xl pt-4 border-t border-white/10">
+                                <p className="text-xs font-bold uppercase tracking-widest text-slate-300 mb-3 inline-flex items-center gap-1.5">
+                                    <Compass size={14} className="text-sky-300" aria-hidden="true" />
+                                    {t.quick_cities_label}
+                                </p>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    {QUICK_CITIES.map((city) => {
+                                        const localizedName = city.names?.[lang] || city.name;
+                                        const localizedCountry = formatCountryName(city.country_code, city.country, lang);
+                                        return (
+                                            <button
+                                                key={city.id}
+                                                type="button"
+                                                onClick={() =>
+                                                    loadWeather({
+                                                        ...city,
+                                                        name: localizedName,
+                                                        country: localizedCountry
+                                                    })
+                                                }
+                                                className="min-h-[44px] px-3 py-2 rounded-xl bg-white/5 hover:bg-sky-400/15 border border-white/10 hover:border-sky-400/50 text-left transition-colors cursor-pointer"
+                                            >
+                                                <span className="block text-sm font-bold text-white truncate">
+                                                    {localizedName}
+                                                </span>
+                                                <span className="block text-xs text-slate-300 truncate">
+                                                    {localizedCountry}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
                             </div>
-                        )}
+                        </section>
+                    )}
 
-                        {/* EN: Weather hero — the main data display, shown only when data is available.
-                            ES: Hero del clima — la visualización principal de datos, mostrada solo cuando hay datos disponibles. */}
-                        {!loading && weatherData && currentCity && (
-                            <WeatherHero
-                                current={weatherData.current}
+                    {!loading && weatherData && currentCity && (
+                        <>
+                            <WeatherHero weatherData={weatherData} city={currentCity} lang={lang} t={t} />
+                            <ForecastChart weatherData={weatherData} lang={lang} t={t} />
+                            <WeeklyForecast
                                 daily={weatherData.daily}
-                                city={currentCity}
+                                currentTime={weatherData.current?.time}
+                                lang={lang}
                                 t={t}
                             />
-                        )}
-                    </div>
-
-                    {/* ── 5. HOURLY CHART — Interactive 6/12/24h forecast graph (Gráfica Horaria Interactiva) ── */}
-                    {!loading && weatherData && (
-                        <ForecastChart weatherData={weatherData} t={t} />
+                        </>
                     )}
-
-                    {/* ── 6. WEEKLY FORECAST — 7-day Triple-Check™ card grid (Cuadrícula de pronóstico 7 días) ── */}
-                    {!loading && weatherData && (
-                        <WeeklyForecast daily={weatherData.daily} t={t} />
-                    )}
-
                 </main>
 
-                {/* ── 7. FOOTER ── */}
-                <Footer />
-
-            </div> {/* End Max-Width Container / Fin del Contenedor de Ancho Máximo */}
+                <Footer t={t} />
+            </div>
         </div>
     );
 }

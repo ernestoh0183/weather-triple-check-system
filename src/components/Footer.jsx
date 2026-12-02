@@ -1,33 +1,25 @@
 /**
- * Footer.jsx
- * ============================================================
- * EN: Application footer component for the Triple-Check™ Weather System.
- *     Displays the copyright attributon and the technology credits.
- *     The Rodrigo.us brand name links back to the portfolio site.
- *
- * ES: Componente de pie de página de la aplicación del Sistema de Clima Triple-Check™.
- *     Muestra la atribución de derechos de autor y los créditos de tecnología.
- *     El nombre de marca Rodrigo.us enlaza de vuelta al sitio de portafolio.
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
+ * Footer.jsx — Localized Attribution & Engineering Credits
  */
 
-export function Footer() {
+export function Footer({ t }) {
     return (
-        <footer className="w-full mt-12 border-t border-white/10 pt-6 pb-8 text-center">
-            {/* EN: Copyright line with brand link / ES: Línea de copyright con enlace de marca */}
-            <p className="text-white/60 text-sm font-sans tracking-wide">
-                &copy; 2026{' '}
-                <a href="https://rodrigo.us" className="text-white hover:text-cyan transition-colors font-bold">
+        <footer className="w-full mt-auto border-t border-white/10 pt-6 pb-8 text-center">
+            <p className="text-slate-300 text-xs sm:text-sm tracking-wide">
+                &copy; {new Date().getFullYear()}{' '}
+                <a
+                    href="https://rodrigo.us"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-white hover:text-sky-300 transition-colors font-bold no-underline"
+                >
                     RODRIGO.US
                 </a>
-                <span className="mx-2 text-white/20">|</span>
-                Engineering Portfolio
+                <span className="mx-2 text-slate-500" aria-hidden="true">|</span>
+                <span>{t.footer_role}</span>
             </p>
-            {/* EN: Tech stack credits / ES: Créditos del stack tecnológico */}
-            <p className="text-white/30 text-xs mt-2 font-mono">
-                Built with React 19 &amp; Pure CSS. Powered by Open-Meteo API.
+            <p className="text-slate-400 text-xs mt-1.5 font-mono-tech">
+                {t.footer_tech}
             </p>
         </footer>
     );

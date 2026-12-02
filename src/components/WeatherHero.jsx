@@ -1,229 +1,285 @@
 /**
- * WeatherHero.jsx
- * ============================================================
- * EN: Primary weather display component for the Triple-Check™ system.
- *     Shows the current weather at the selected city in a visually prominent
- *     "hero" card. Displays temperature simultaneously in Celsius, Fahrenheit,
- *     and Kelvin — the signature "Triple-Check™" feature.
- *
- *     Data source note: The API is called with `past_days: 1`, so array index [0]
- *     is yesterday and index [1] is today. Daily High/Low always reads from index [1].
- *
- * ES: Componente principal de visualización del clima para el sistema Triple-Check™.
- *     Muestra el clima actual de la ciudad seleccionada en una tarjeta "hero" visualmente prominente.
- *     Despliega la temperatura simultáneamente en Celsius, Fahrenheit y Kelvin —
- *     la característica distintiva "Triple-Check™".
- *
- *     Nota sobre la fuente de datos: La API se llama con `past_days: 1`, por lo que el índice [0]
- *     del arreglo es ayer y el índice [1] es hoy. El Max/Min diario siempre se lee desde el índice [1].
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
- *
- * @param {Object} current - EN: Current weather object from Open-Meteo API.
- *                           ES: Objeto de clima actual de la API de Open-Meteo.
- * @param {Object} daily   - EN: Daily forecast arrays (max/min temps, weather codes, etc.).
- *                           ES: Arreglos de pronóstico diario (temps máx/mín, códigos climáticos, etc.).
- * @param {Object} city    - EN: City object (name, country, admin1, etc.) from geocoding API.
- *                           ES: Objeto de ciudad (nombre, país, admin1, etc.) de la API de geocodificación.
- * @param {Object} t       - EN: Active translation dictionary from i18n.js.
- *                           ES: Diccionario de traducciones activo de i18n.js.
+ * WeatherHero.jsx — Triple-Check™ Primary Atmospheric Telemetry Card
  */
 
-import { Wind, Droplets } from 'lucide-react';
+import { Wind, Droplets, Sun, Gauge, Sunrise, Thermometer, AlertTriangle, WifiOff, Clock } from 'lucide-react';
+import { formatTripleTemp, getWindDirectionLabel, getUvRiskInfo, toMph } from '../utils/weatherMath';
+import {
+    formatCityDateTime,
+    formatCityTime,
+    formatShortClock,
+    formatUtcOffset,
+    getCurrentHourIndex,
+    getTodayDailyIndex
+} from '../utils/timeUtils';
+import { getWeatherStatus, getWeatherAlert } from '../utils/weatherCodes';
+import { formatCountryName } from '../utils/i18n';
 
-export function WeatherHero({ current, daily, city, t }) {
-    // EN: Guard clause — return nothing if critical data is missing.
-    // ES: Cláusula de guarda — retorna nada si faltan datos críticos.
+export function WeatherHero({ weatherData, city, lang, t }) {
+    const current = weatherData?.current;
+    const daily = weatherData?.daily;
+    const hourly = weatherData?.hourly;
+
     if (!current || !city) return null;
 
-    // --------------------------------------------------------
-    // EN: CURRENT TEMPERATURE — Convert from the API's native Celsius.
-    // ES: TEMPERATURA ACTUAL — Convertir desde el Celsius nativo de la API.
-    // --------------------------------------------------------
-    const tempC = current.temperature_2m;
-    const tempF = (tempC * 9 / 5) + 32;
-    const tempK = tempC + 273.15;
+    const todayIdx = getTodayDailyIndex(daily?.time, current.time);
+    const currHourIdx = getCurrentHourIndex(hourly?.time, current.time);
 
-    // --------------------------------------------------------
-    // EN: DAILY HIGH/LOW — Index [1] is TODAY because `past_days: 1` makes index [0] = yesterday.
-    // ES: MÁXIMA/MÍNIMA DIARIA — Índice [1] es HOY porque `past_days: 1` hace que índice [0] = ayer.
-    // --------------------------------------------------------
-    const maxC = daily?.temperature_2m_max?.[1];
-    const minC = daily?.temperature_2m_min?.[1];
+    const currentTriple = formatTripleTemp(current.temperature_2m);
+    const feelsTriple = formatTripleTemp(current.apparent_temperature);
+    const highTriple = formatTripleTemp(daily?.temperature_2m_max?.[todayIdx]);
+    const lowTriple = formatTripleTemp(daily?.temperature_2m_min?.[todayIdx]);
 
-    /**
-     * EN: Safely formats a Celsius value to a rounded degree string. Returns '' on undefined.
-     * ES: Formatea de forma segura un valor Celsius a una cadena de grados redondeada. Retorna '' si es undefined.
-     */
-    const getDailyString = (degC) => {
-        if (degC === undefined) return '';
-        return Math.round(degC) + '°';
-    };
+    const status = getWeatherStatus(current.weather_code, current.is_day, lang);
+    const alertInfo = getWeatherAlert(current);
 
-    // EN: Derive High/Low in Fahrenheit and Kelvin from the Celsius values.
-    // ES: Deriva el Máx/Mín en Fahrenheit y Kelvin a partir de los valores en Celsius.
-    const maxF = maxC !== undefined ? (maxC * 9 / 5) + 32 : null;
-    const minF = minC !== undefined ? (minC * 9 / 5) + 32 : null;
-    const maxK = maxC !== undefined ? maxC + 273.15 : null;
-    const minK = minC !== undefined ? minC + 273.15 : null;
+    const windKmh = Math.round(current.wind_speed_10m ?? 0);
+    const windMph = Math.round(toMph(current.wind_speed_10m ?? 0));
+    const gustsKmh = current.wind_gusts_10m !== undefined ? Math.round(current.wind_gusts_10m) : null;
+    const windDir = getWindDirectionLabel(current.wind_direction_10m, lang);
 
-    // --------------------------------------------------------
-    // EN: WIND — Source is km/h; convert to mph for dual display.
-    // ES: VIENTO — La fuente es km/h; convertir a mph para visualización dual.
-    // --------------------------------------------------------
-    const windKmh = current.wind_speed_10m;
-    const windMph = windKmh * 0.621371;
+    const uvRaw = hourly?.uv_index?.[currHourIdx] ?? daily?.uv_index_max?.[todayIdx];
+    const uvInfo = getUvRiskInfo(uvRaw);
 
-    // --------------------------------------------------------
-    // EN: FEELS LIKE — Apparent temperature; also shown in both C and F.
-    // ES: SENSACIÓN TÉRMICA — Temperatura aparente; también mostrada en C y F.
-    // --------------------------------------------------------
-    const feelsLikeC = current.apparent_temperature;
-    const feelsLikeF = (feelsLikeC * 9 / 5) + 32;
+    const pressureHpa = current.surface_pressure !== undefined ? Math.round(current.surface_pressure) : '--';
+    const sunriseStr = formatCityTime(daily?.sunrise?.[todayIdx], lang);
+    const sunsetStr = formatCityTime(daily?.sunset?.[todayIdx], lang);
 
-    // --------------------------------------------------------
-    // EN: DANGER ALERT — Checks for severe weather codes that warrant a visible banner.
-    //     Codes: 71/73/75/77/85/86 = Snow & Ice | 95/96/99 = Thunderstorm
-    // ES: ALERTA DE PELIGRO — Verifica códigos climáticos severos que justifican un banner visible.
-    //     Códigos: 71/73/75/77/85/86 = Nieve y Hielo | 95/96/99 = Tormenta Eléctrica
-    // --------------------------------------------------------
-    const dangerCodes = [71, 73, 75, 77, 85, 86, 95, 96, 99];
-    const isDanger = dangerCodes.includes(current.weather_code);
-
-    // EN: Choose the alert title based on the specific danger code group.
-    // ES: Elige el título de la alerta según el grupo de código de peligro específico.
-    let alertTitle = 'Winter Storm Warning / Alerta de Tormenta Invernal';
-    if ([95, 96, 99].includes(current.weather_code)) {
-        alertTitle = 'Severe Thunderstorm Warning / Alerta de Tormenta Eléctrica Severa';
-    }
+    const localizedCountry = formatCountryName(city.country_code, city.country, lang);
+    const showAdmin =
+        city.admin1 &&
+        city.admin1.toLowerCase() !== city.name.toLowerCase() &&
+        !(city.country_code === 'JP' && city.admin1.toLowerCase() === 'tokyo');
+    const locationSubtitle = [showAdmin ? city.admin1 : '', localizedCountry].filter(Boolean).join(', ');
+    const cityClock = formatCityDateTime(current.time, lang);
+    const utcLabel = formatUtcOffset(weatherData.utc_offset_seconds);
+    const updatedClock = formatShortClock(weatherData._meta?.fetchedAt, lang);
 
     return (
-        <div className={`glass-card relative overflow-hidden p-4 md:p-8 ${isDanger ? 'border-red-500/50' : ''}`}>
-
-            {/* EN: DANGER BANNER — Fixed top bar shown only for severe weather codes.
-                ES: BANNER DE PELIGRO — Barra superior fija mostrada solo para códigos climáticos severos. */}
-            {isDanger && (
-                <div className="absolute top-0 left-0 w-full bg-red-900/40 border-b border-red-500/30 p-2 flex items-center justify-center gap-2 animate-pulse">
-                    <span className="text-red-200 font-bold uppercase tracking-widest text-xs">⚠️ {alertTitle}</span>
+        <section aria-label={t.current} className="glass-card overflow-hidden animate-fade-in">
+            {alertInfo && (
+                <div
+                    role="alert"
+                    className={`px-4 py-2.5 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold border-b ${
+                        alertInfo.severity === 'high'
+                            ? 'bg-rose-950/75 border-rose-400/40 text-rose-100'
+                            : 'bg-amber-950/70 border-amber-400/40 text-amber-100'
+                    }`}
+                >
+                    <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
+                    <span>{t[alertInfo.key]}</span>
                 </div>
             )}
 
-            {/* EN: HEADER ROW — Location name / region / time / feels like stats.
-                ES: FILA DE ENCABEZADO — Nombre de ubicación / región / hora / sensación térmica. */}
-            <div className={`flex justify-between items-start mb-6 ${isDanger ? 'mt-8' : ''}`}>
-                <div>
-                    <h2 className="text-white font-bold text-2xl md:text-5xl tracking-tight leading-none">{city.name}</h2>
-                    <p className="text-cyan uppercase tracking-widest text-[10px] md:text-sm font-bold mt-1 max-w-[200px] md:max-w-none leading-tight">
-                        {city.admin1}, {city.country}
-                    </p>
+            {weatherData._meta?.isStaleOffline && (
+                <div className="px-4 py-2 bg-amber-500/15 border-b border-amber-400/30 flex items-center justify-center gap-2 text-xs text-amber-200">
+                    <WifiOff size={14} className="shrink-0" aria-hidden="true" />
+                    <span>{t.offline_notice}</span>
+                </div>
+            )}
 
-                    {/* EN: Timestamp and "Feels Like" sub-row
-                        ES: Fila secundaria con hora y sensación térmica */}
-                    <div className="mt-4 flex flex-wrap items-center gap-2 text-white/60 text-[11px] md:text-sm font-mono leading-none">
-                        <p className="text-white/80">
-                            {new Date(current.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', weekday: 'short' })}
-                        </p>
-                        <span className="opacity-20 hidden md:inline">|</span>
-                        <p className="w-full md:w-auto mt-1 md:mt-0">
-                            {t?.feels_like || 'Feels Like'}:
-                            {' '}<span className="text-cyan font-bold">{Math.round(feelsLikeC)}°C</span>
-                            {' '}<span className="opacity-20">|</span>
-                            {' '}<span className="text-[#FF6B6B] font-bold">{Math.round(feelsLikeF)}°F</span>
-                        </p>
+            <div className="p-4 sm:p-6 md:p-8 flex flex-col gap-5 sm:gap-6">
+                {/* City Header + Current Condition */}
+                <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight break-words">
+                            {city.name}
+                        </h1>
+                        {locationSubtitle && (
+                            <p className="text-sky-300 uppercase tracking-wider text-xs sm:text-sm font-semibold mt-1">
+                                {locationSubtitle}
+                            </p>
+                        )}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-slate-200 font-mono-tech">
+                            <span>
+                                {cityClock}
+                                {utcLabel ? ` (${utcLabel})` : ''}
+                            </span>
+                            {updatedClock && (
+                                <span className="inline-flex items-center gap-1 text-slate-300/90 text-xs">
+                                    <Clock size={12} aria-hidden="true" />
+                                    {t.updated_at} {updatedClock}
+                                    {weatherData._meta?.isStaleOffline && (
+                                        <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 text-[11px]">
+                                            {t.offline_badge}
+                                        </span>
+                                    )}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="glass-subcard px-3 py-2 sm:px-4 sm:py-3 flex flex-col items-center text-center shrink-0">
+                        <span className="text-3xl sm:text-4xl leading-none" role="img" aria-label={status.label}>
+                            {status.icon}
+                        </span>
+                        <span className="text-xs sm:text-sm font-semibold text-slate-100 mt-1.5 max-w-[110px] sm:max-w-[150px] leading-tight">
+                            {status.label}
+                        </span>
                     </div>
                 </div>
 
-                {/* EN: SECONDARY STATS (Wind & Humidity) — right-aligned mini-cards.
-                    ES: ESTADÍSTICAS SECUNDARIAS (Viento y Humedad) — mini-tarjetas alineadas a la derecha. */}
-                <div className="flex flex-col items-end text-[11px] md:text-sm text-white/80 gap-1.5 mt-1">
-                    {/* Wind / Viento */}
-                    <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-lg border border-white/5">
-                        <Wind size={12} className="md:w-[14px] md:h-[14px] text-cyan" />
-                        <div className="flex flex-col items-start leading-none gap-1 text-[9px] md:text-[11px]">
-                            <span><span className="font-bold text-white">{Math.round(windKmh)}</span> <span className="opacity-70 text-[8px] md:text-[10px]">km/h</span></span>
-                            <span><span className="font-bold text-white">{Math.round(windMph)}</span> <span className="opacity-70 text-[8px] md:text-[10px]">mph</span></span>
+                {/* TRIPLE-CHECK™ 3-UNIT MATRIX (Always 3 columns on mobile & desktop) */}
+                {currentTriple && (
+                    <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                        {/* Celsius */}
+                        <div className="glass-subcard p-3 sm:p-5 flex flex-col items-center text-center border-sky-400/25">
+                            <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-sky-300">
+                                {t.celsius}
+                            </span>
+                            <span className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-sky-300 tabular-nums tracking-tight my-1.5">
+                                {currentTriple.short.c}
+                            </span>
+                            {highTriple && lowTriple && (
+                                <div className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-mono-tech font-bold">
+                                    <span className="text-rose-300">
+                                        {t.high_short}:{highTriple.short.c}
+                                    </span>
+                                    <span className="text-sky-300">
+                                        {t.low_short}:{lowTriple.short.c}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Fahrenheit */}
+                        <div className="glass-subcard p-3 sm:p-5 flex flex-col items-center text-center border-white/20">
+                            <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-slate-100">
+                                {t.fahrenheit}
+                            </span>
+                            <span className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white tabular-nums tracking-tight my-1.5">
+                                {currentTriple.short.f}
+                            </span>
+                            {highTriple && lowTriple && (
+                                <div className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-mono-tech font-bold">
+                                    <span className="text-rose-300">
+                                        {t.high_short}:{highTriple.short.f}
+                                    </span>
+                                    <span className="text-sky-300">
+                                        {t.low_short}:{lowTriple.short.f}
+                                    </span>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Kelvin (Strictly NO ° symbol per SI standard) */}
+                        <div className="glass-subcard p-3 sm:p-5 flex flex-col items-center text-center border-amber-400/25">
+                            <span className="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-amber-300">
+                                {t.kelvin}
+                            </span>
+                            <div className="flex items-baseline justify-center gap-1 my-1.5">
+                                <span className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-amber-300 tabular-nums tracking-tight">
+                                    {currentTriple.short.k}
+                                </span>
+                                <span className="text-xs sm:text-base font-bold text-amber-300/90">K</span>
+                            </div>
+                            {highTriple && lowTriple && (
+                                <div className="flex flex-wrap justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm font-mono-tech font-bold">
+                                    <span className="text-rose-300">
+                                        {t.high_short}:{highTriple.short.k}
+                                    </span>
+                                    <span className="text-sky-300">
+                                        {t.low_short}:{lowTriple.short.k}
+                                    </span>
+                                </div>
+                            )}
                         </div>
                     </div>
-                    {/* Humidity / Humedad */}
-                    <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-lg border border-white/5">
-                        <Droplets size={12} className="md:w-[14px] md:h-[14px] text-cyan" />
-                        <span>{current.relative_humidity_2m}%</span>
+                )}
+
+                {/* 6-Metric Atmospheric Telemetry Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+                    {/* Feels Like */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Thermometer size={14} className="text-sky-300 shrink-0" aria-hidden="true" />
+                            {t.feels_like}
+                        </span>
+                        {feelsTriple ? (
+                            <span className="inline-flex flex-wrap items-center gap-1.5 mt-0.5 text-xs font-mono-tech font-bold leading-none">
+                                <span className="px-1.5 py-1 rounded-md bg-white/5 text-sky-300 whitespace-nowrap">
+                                    {feelsTriple.formatted.c}
+                                </span>
+                                <span className="px-1.5 py-1 rounded-md bg-white/5 text-white whitespace-nowrap">
+                                    {feelsTriple.formatted.f}
+                                </span>
+                                <span className="px-1.5 py-1 rounded-md bg-white/5 text-amber-300 whitespace-nowrap">
+                                    {feelsTriple.formatted.k}
+                                </span>
+                            </span>
+                        ) : (
+                            <span className="text-sm font-bold text-slate-300">--</span>
+                        )}
+                    </div>
+
+                    {/* Wind */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Wind size={14} className="text-sky-300 shrink-0" aria-hidden="true" />
+                            {t.wind} ({windDir})
+                        </span>
+                        <span className="text-xs sm:text-sm font-mono-tech font-bold text-white">
+                            {windKmh} km/h · {windMph} mph
+                        </span>
+                        {gustsKmh !== null && gustsKmh > windKmh + 4 && (
+                            <span className="text-[11px] text-slate-300 font-mono-tech">
+                                {t.gusts}: {gustsKmh} km/h
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Humidity */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Droplets size={14} className="text-sky-300 shrink-0" aria-hidden="true" />
+                            {t.humidity}
+                        </span>
+                        <span className="text-base sm:text-lg font-mono-tech font-bold text-white">
+                            {current.relative_humidity_2m ?? '--'}%
+                        </span>
+                    </div>
+
+                    {/* UV Index */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Sun size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
+                            {t.uv_index}
+                        </span>
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-base sm:text-lg font-mono-tech font-bold text-white">
+                                {uvInfo.value}
+                            </span>
+                            <span className={`text-xs font-bold ${uvInfo.colorClass}`}>
+                                {t[uvInfo.key]}
+                            </span>
+                        </div>
+                    </div>
+
+                    {/* Surface Pressure */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Gauge size={14} className="text-sky-300 shrink-0" aria-hidden="true" />
+                            {t.pressure}
+                        </span>
+                        <span className="text-base sm:text-lg font-mono-tech font-bold text-white">
+                            {pressureHpa} <span className="text-xs font-normal text-slate-300">hPa</span>
+                        </span>
+                    </div>
+
+                    {/* Sunrise / Sunset */}
+                    <div className="glass-subcard p-3 flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                            <Sunrise size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
+                            {t.solar_cycle}
+                        </span>
+                        <span className="text-xs font-mono-tech font-bold text-white leading-snug">
+                            ☀️ {sunriseStr}
+                            <br />
+                            🌇 {sunsetStr}
+                        </span>
                     </div>
                 </div>
             </div>
-
-            {/* --------------------------------------------------------
-                EN: TRIPLE-CHECK DISPLAY — The centerpiece of the app.
-                    Shows current temperature in all 3 unit systems.
-                    On mobile uses smaller text and a column layout.
-                    On desktop uses giant typography in a row layout.
-                ES: DISPLAY TRIPLE-CHECK — La pieza central de la app.
-                    Muestra la temperatura actual en los 3 sistemas de unidades.
-                    En móvil usa texto más pequeño y diseño en columna.
-                    En escritorio usa tipografía gigante en diseño de fila.
-                -------------------------------------------------------- */}
-            <div className="triple-check-container flex flex-col md:flex-row justify-between items-center gap-6 mt-4 md:mt-0">
-
-                {/* EN: Celsius Block (Cyan) / ES: Bloque de Celsius (Cian) */}
-                <div className="temp-unit-block flex flex-col items-center">
-                    <span className="text-3xl md:text-8xl font-bold text-cyan tracking-tighter">
-                        {Math.round(tempC)}°
-                    </span>
-                    <span className="text-cyan text-[10px] md:text-sm font-bold tracking-widest mt-1">{t?.celsius?.toUpperCase() || 'CELSIUS'}</span>
-                    {maxC !== undefined && (
-                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
-                            <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxC)}</span>
-                            <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minC)}</span>
-                        </div>
-                    )}
-                </div>
-
-                {/* EN: Vertical divider — hidden on mobile / ES: Divisor vertical — oculto en móvil */}
-                <div className="hidden md:block w-px h-24 bg-white/10"></div>
-
-                {/* EN: Fahrenheit Block (White)
-                    NOTE: Uses inline style for white color to avoid CSS conflicts with the
-                    red High (H:) indicator, as both would otherwise match a `.text-white` rule.
-                    ES: Bloque de Fahrenheit (Blanco)
-                    NOTA: Usa estilo en línea para color blanco para evitar conflictos CSS con
-                    el indicador rojo de Máxima (H:), ya que ambos coincidirían con la regla `.text-white`. */}
-                <div className="temp-unit-block flex flex-col items-center">
-                    <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FFFFFF' }}>
-                        {Math.round(tempF)}°
-                    </span>
-                    <span className="text-[10px] md:text-sm font-bold tracking-widest mt-1" style={{ color: '#FFFFFF' }}>{t?.fahrenheit?.toUpperCase() || 'FAHRENHEIT'}</span>
-                    {maxF !== null && (
-                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
-                            <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxF)}</span>
-                            <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minF)}</span>
-                        </div>
-                    )}
-                </div>
-
-                {/* EN: Vertical divider — hidden on mobile / ES: Divisor vertical — oculto en móvil */}
-                <div className="hidden md:block w-px h-24 bg-white/10"></div>
-
-                {/* EN: Kelvin Block (Amber)
-                    NOTE: Uses inline style (#FBBF24) to enforce Amber color, giving Kelvin
-                    a distinct "scientific" visual identity consistent with the chart.
-                    ES: Bloque de Kelvin (Ámbar)
-                    NOTA: Usa estilo en línea (#FBBF24) para forzar el color ámbar, dándole a Kelvin
-                    una identidad visual "científica" distintiva consistente con la gráfica. */}
-                <div className="temp-unit-block flex flex-col items-center">
-                    <span className="text-3xl md:text-8xl font-bold tracking-tighter" style={{ color: '#FBBF24' }}>
-                        {Math.round(tempK)}
-                    </span>
-                    <span className="text-[10px] md:text-sm font-bold tracking-widest mt-1" style={{ color: '#FBBF24' }}>{t?.kelvin?.toUpperCase() || 'KELVIN'}</span>
-                    {maxK !== null && (
-                        <div className="daily-stat flex gap-2 text-sm md:text-lg font-mono font-bold mt-1">
-                            <span style={{ color: '#ff6b6b' }}>H:{getDailyString(maxK)}</span>
-                            <span style={{ color: '#5BC0DE' }}>L:{getDailyString(minK)}</span>
-                        </div>
-                    )}
-                </div>
-
-            </div>
-        </div>
+        </section>
     );
 }

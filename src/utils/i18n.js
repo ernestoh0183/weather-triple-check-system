@@ -1,101 +1,334 @@
 /**
- * i18n.js — Internationalization Dictionary
+ * i18n.js — Full Internationalization Dictionary (EN, ES, FR, DE)
  * ============================================================
- * EN: Contains all UI string translations for the Triple-Check™ system.
- *     Supports English (EN), Spanish (ES), French (FR), and German (DE).
- *     Used by App.jsx to derive the translation object `t`, which is then
- *     passed as a prop to every component that renders user-facing text.
- *
- *     To add a new language: add a new key (e.g. 'PT') and mirror all
- *     existing keys with translated values.
- *
- * ES: Contiene todas las traducciones de cadenas de la interfaz de usuario para el sistema Triple-Check™.
- *     Soporta Inglés (EN), Español (ES), Francés (FR) y Alemán (DE).
- *     Es utilizado por App.jsx para derivar el objeto de traducción `t`, que luego se
- *     pasa como prop a cada componente que renderiza texto visible para el usuario.
- *
- *     Para agregar un nuevo idioma: añadir una nueva clave (ej. 'PT') y copiar todas
- *     las claves existentes con los valores traducidos.
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
+ * Covers 100% of user-facing strings, accessibility labels, error states,
+ * meteorological metrics, alerts, and browser language detection.
  */
 
+export const SUPPORTED_LANGUAGES = [
+    { code: 'EN', htmlLang: 'en', flag: '🇺🇸', label: 'English' },
+    { code: 'ES', htmlLang: 'es', flag: '🇪🇸', label: 'Español' },
+    { code: 'FR', htmlLang: 'fr', flag: '🇫🇷', label: 'Français' },
+    { code: 'DE', htmlLang: 'de', flag: '🇩🇪', label: 'Deutsch' }
+];
+
+export const HTML_LANG_MAP = {
+    EN: 'en',
+    ES: 'es',
+    FR: 'fr',
+    DE: 'de'
+};
+
+export const formatCountryName = (countryCode, fallbackCountry, lang = 'EN') => {
+    if (countryCode && typeof countryCode === 'string' && countryCode.trim().length === 2) {
+        try {
+            const displayNames = new Intl.DisplayNames([HTML_LANG_MAP[lang] || 'en'], { type: 'region' });
+            const resolved = displayNames.of(countryCode.trim().toUpperCase());
+            if (resolved) return resolved;
+        } catch {
+            // Fallback to raw country string if Intl.DisplayNames is unavailable
+        }
+    }
+    return fallbackCountry || '';
+};
+
+export const detectInitialLanguage = () => {
+    try {
+        const saved = localStorage.getItem('weather_lang');
+        if (saved && HTML_LANG_MAP[saved]) return saved;
+    } catch {
+        // Ignore storage errors in restricted environments
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.language) {
+        const prefix = navigator.language.slice(0, 2).toUpperCase();
+        if (HTML_LANG_MAP[prefix]) return prefix;
+    }
+    return 'EN';
+};
+
 export const DICTIONARY = {
-
-    // 🇺🇸 English (United States)
     EN: {
-        current:           "Current Weather",
-        forecast:          "Advanced Forecast",
-        wind:              "Wind",
-        humidity:          "Humidity",
-        feels_like:        "Feels Like",
-        loading:           "Scanning Atmosphere...",
-        select_city:       "Select a city to begin analysis",
-        seven_day:         "7-Day Triple-Check",
-        day:               "Day",
-        precip:            "Precip",
-        celsius:           "Celsius",
-        fahrenheit:        "Fahrenheit",
-        kelvin:            "Kelvin",
-        hourly_forecast:   "Hourly Forecast",
-        search_placeholder:"Address, City, or Zip Code"
+        page_title: 'Weather Triple-Check System',
+        system_title: 'WEATHER TRIPLE-CHECK',
+        system_subtitle: 'Multi-Scale Telemetry',
+        language_label: 'Select language',
+        temperature_scales: 'Temperature scales',
+        time_range: 'Time range',
+        search_placeholder: 'City or postal code',
+        search_label: 'Search city or postal code',
+        clear_search: 'Clear search',
+        use_my_location: 'Use my location',
+        locating: 'Locating...',
+        searching: 'Searching locations...',
+        search_results: 'Search Results',
+        recent_locations: 'Recent Locations',
+        no_results: 'No matching locations found',
+        remove_favorite: 'Remove from recent locations',
+        your_location: 'Current Location',
+        loading: 'Scanning Atmosphere...',
+        refresh: 'Refresh',
+        updated_at: 'Updated',
+        cached_badge: 'Cached',
+        offline_badge: 'Offline cache',
+        offline_notice: 'Showing last saved forecast due to connection issue.',
+        retry: 'Retry',
+        welcome_badge: 'Triple-Check™ Meteorology',
+        welcome_title: 'Real-time weather in °C, °F & Kelvin',
+        welcome_subtitle: 'Compare civil and scientific scales simultaneously with local city time precision.',
+        quick_cities_label: 'Quick access cities',
+        current: 'Current Weather',
+        feels_like: 'Feels Like',
+        wind: 'Wind',
+        gusts: 'Gusts',
+        humidity: 'Humidity',
+        uv_index: 'UV Index',
+        uv_low: 'Low',
+        uv_moderate: 'Moderate',
+        uv_high: 'High',
+        uv_very_high: 'Very High',
+        uv_extreme: 'Extreme',
+        pressure: 'Pressure',
+        solar_cycle: 'Daylight',
+        sunrise: 'Sunrise',
+        sunset: 'Sunset',
+        celsius: 'Celsius',
+        fahrenheit: 'Fahrenheit',
+        kelvin: 'Kelvin',
+        high_short: 'H',
+        low_short: 'L',
+        hourly_forecast: 'Hourly Forecast',
+        now: 'Now',
+        swipe_hint: 'Swipe',
+        precip: 'Precip',
+        seven_day: '7-Day Triple-Check',
+        today: 'Today',
+        geo_unsupported: 'Geolocation is not supported by your browser.',
+        geo_denied: 'Location permission was denied. Search for a city manually.',
+        geo_timeout: 'Location request timed out. Please try again or search manually.',
+        geo_error: 'Unable to determine your current location.',
+        fetch_error: 'Unable to retrieve weather data. Check your connection and try again.',
+        alert_thunderstorm: 'Severe Thunderstorm Warning',
+        alert_freezing_rain: 'Freezing Rain & Ice Advisory',
+        alert_heavy_snow: 'Heavy Snowfall Warning',
+        alert_heavy_rain: 'Heavy Rain Advisory',
+        alert_high_wind: 'High Wind Gusts Advisory',
+        alert_extreme_heat: 'Extreme Heat Warning',
+        alert_extreme_cold: 'Extreme Cold Warning',
+        footer_role: 'Engineering Portfolio',
+        footer_tech: 'Built with React 19 & Tailwind CSS. Powered by Open-Meteo API.'
     },
 
-    // 🇪🇸 Español (Latinoamérica)
     ES: {
-        current:           "Clima Actual",
-        forecast:          "Pronóstico Avanzado",
-        wind:              "Viento",
-        humidity:          "Humedad",
-        feels_like:        "Sensación",
-        loading:           "Escaneando Atmósfera...",
-        select_city:       "Selecciona una ciudad para analizar",
-        seven_day:         "Triple Chequeo 7 Días",
-        day:               "Día",
-        precip:            "Precip",
-        celsius:           "Celsius",
-        fahrenheit:        "Fahrenheit",
-        kelvin:            "Kelvin",
-        hourly_forecast:   "Pronóstico por Hora",
-        search_placeholder:"Dirección, Ciudad o Código Postal"
+        page_title: 'Sistema de Clima Triple-Check™',
+        system_title: 'CLIMA TRIPLE-CHECK',
+        system_subtitle: 'Telemetría Multiescala',
+        language_label: 'Seleccionar idioma',
+        temperature_scales: 'Escalas de temperatura',
+        time_range: 'Rango horario',
+        search_placeholder: 'Ciudad o código postal',
+        search_label: 'Buscar ciudad o código postal',
+        clear_search: 'Limpiar búsqueda',
+        use_my_location: 'Usar mi ubicación',
+        locating: 'Ubicando...',
+        searching: 'Buscando ubicaciones...',
+        search_results: 'Resultados de búsqueda',
+        recent_locations: 'Ubicaciones recientes',
+        no_results: 'No se encontraron ubicaciones',
+        remove_favorite: 'Quitar de recientes',
+        your_location: 'Tu ubicación actual',
+        loading: 'Escaneando atmósfera...',
+        refresh: 'Actualizar',
+        updated_at: 'Actualizado',
+        cached_badge: 'Caché',
+        offline_badge: 'Sin conexión',
+        offline_notice: 'Mostrando el último pronóstico guardado por falta de conexión.',
+        retry: 'Reintentar',
+        welcome_badge: 'Meteorología Triple-Check™',
+        welcome_title: 'Clima en tiempo real en °C, °F y Kelvin',
+        welcome_subtitle: 'Compara escalas civiles y científicas simultáneamente con la hora local exacta de cada ciudad.',
+        quick_cities_label: 'Ciudades rápidas',
+        current: 'Clima actual',
+        feels_like: 'Sensación',
+        wind: 'Viento',
+        gusts: 'Ráfagas',
+        humidity: 'Humedad',
+        uv_index: 'Índice UV',
+        uv_low: 'Bajo',
+        uv_moderate: 'Moderado',
+        uv_high: 'Alto',
+        uv_very_high: 'Muy alto',
+        uv_extreme: 'Extremo',
+        pressure: 'Presión',
+        solar_cycle: 'Luz solar',
+        sunrise: 'Amanecer',
+        sunset: 'Atardecer',
+        celsius: 'Celsius',
+        fahrenheit: 'Fahrenheit',
+        kelvin: 'Kelvin',
+        high_short: 'Máx',
+        low_short: 'Mín',
+        hourly_forecast: 'Pronóstico por Hora',
+        now: 'Ahora',
+        swipe_hint: 'Desliza',
+        precip: 'Precip.',
+        seven_day: 'Triple Chequeo 7 Días',
+        today: 'Hoy',
+        geo_unsupported: 'Tu navegador no soporta geolocalización.',
+        geo_denied: 'Permiso de ubicación denegado. Busca tu ciudad manualmente.',
+        geo_timeout: 'Tiempo de espera agotado al obtener tu ubicación.',
+        geo_error: 'No se pudo determinar tu ubicación actual.',
+        fetch_error: 'No se pudieron cargar los datos del clima. Revisa tu conexión e intenta de nuevo.',
+        alert_thunderstorm: 'Alerta de tormenta eléctrica severa',
+        alert_freezing_rain: 'Aviso de lluvia helada y hielo',
+        alert_heavy_snow: 'Alerta de nevada intensa',
+        alert_heavy_rain: 'Aviso de lluvia intensa',
+        alert_high_wind: 'Aviso por ráfagas de viento fuertes',
+        alert_extreme_heat: 'Alerta por calor extremo',
+        alert_extreme_cold: 'Alerta por frío extremo',
+        footer_role: 'Portafolio de Ingeniería',
+        footer_tech: 'Desarrollado con React 19 y Tailwind CSS. Datos por Open-Meteo API.'
     },
 
-    // 🇫🇷 Français (France)
     FR: {
-        current:           "Météo Actuelle",
-        forecast:          "Prévisions Avancées",
-        wind:              "Vent",
-        humidity:          "Humidité",
-        feels_like:        "Ressenti",
-        loading:           "Scan de l'Atmosphère...",
-        select_city:       "Sélectionnez une ville",
-        seven_day:         "Contrôle Triple 7 Jours",
-        day:               "Jour",
-        precip:            "Précip",
-        celsius:           "Celsius",
-        fahrenheit:        "Fahrenheit",
-        kelvin:            "Kelvin",
-        hourly_forecast:   "Prévisions Horaires",
-        search_placeholder:"Adresse, Ville ou Code Postal"
+        page_title: 'Système Météo Triple-Check™',
+        system_title: 'MÉTÉO TRIPLE-CHECK',
+        system_subtitle: 'Télémétrie Multi-Échelles',
+        language_label: 'Choisir la langue',
+        temperature_scales: 'Échelles de température',
+        time_range: 'Plage horaire',
+        search_placeholder: 'Ville ou code postal',
+        search_label: 'Rechercher une ville ou un code postal',
+        clear_search: 'Effacer la recherche',
+        use_my_location: 'Utiliser ma position',
+        locating: 'Localisation...',
+        searching: 'Recherche en cours...',
+        search_results: 'Résultats',
+        recent_locations: 'Lieux récents',
+        no_results: 'Aucun lieu trouvé',
+        remove_favorite: 'Supprimer des récents',
+        your_location: 'Votre position',
+        loading: 'Analyse atmosphérique...',
+        refresh: 'Actualiser',
+        updated_at: 'Mis à jour',
+        cached_badge: 'Cache',
+        offline_badge: 'Hors ligne',
+        offline_notice: 'Affichage des dernières prévisions enregistrées (hors ligne).',
+        retry: 'Réessayer',
+        welcome_badge: 'Météorologie Triple-Check™',
+        welcome_title: 'Météo en temps réel en °C, °F et Kelvin',
+        welcome_subtitle: 'Comparez simultanément les échelles civiles et scientifiques à l’heure locale exacte.',
+        quick_cities_label: 'Accès rapide',
+        current: 'Météo actuelle',
+        feels_like: 'Ressenti',
+        wind: 'Vent',
+        gusts: 'Rafales',
+        humidity: 'Humidité',
+        uv_index: 'Indice UV',
+        uv_low: 'Faible',
+        uv_moderate: 'Modéré',
+        uv_high: 'Élevé',
+        uv_very_high: 'Très élevé',
+        uv_extreme: 'Extrême',
+        pressure: 'Pression',
+        solar_cycle: 'Ensoleillement',
+        sunrise: 'Lever',
+        sunset: 'Coucher',
+        celsius: 'Celsius',
+        fahrenheit: 'Fahrenheit',
+        kelvin: 'Kelvin',
+        high_short: 'Max',
+        low_short: 'Min',
+        hourly_forecast: 'Prévisions Horaires',
+        now: 'Maintenant',
+        swipe_hint: 'Glisser',
+        precip: 'Précip.',
+        seven_day: 'Contrôle Triple 7 Jours',
+        today: "Aujourd'hui",
+        geo_unsupported: 'La géolocalisation n’est pas prise en charge par votre navigateur.',
+        geo_denied: 'Autorisation de localisation refusée. Recherchez une ville manuellement.',
+        geo_timeout: 'Délai de localisation dépassé. Veuillez réessayer.',
+        geo_error: 'Impossible de déterminer votre position actuelle.',
+        fetch_error: 'Impossible de charger les données météo. Vérifiez votre connexion.',
+        alert_thunderstorm: 'Alerte orage violent',
+        alert_freezing_rain: 'Alerte pluie verglaçante',
+        alert_heavy_snow: 'Alerte fortes chutes de neige',
+        alert_heavy_rain: 'Alerte fortes pluies',
+        alert_high_wind: 'Alerte rafales de vent violentes',
+        alert_extreme_heat: 'Alerte chaleur extrême',
+        alert_extreme_cold: 'Alerte froid extrême',
+        footer_role: "Portfolio d'Ingénierie",
+        footer_tech: 'Conçu avec React 19 et Tailwind CSS. Données par Open-Meteo API.'
     },
 
-    // 🇩🇪 Deutsch (Deutschland)
     DE: {
-        current:           "Aktuelles Wetter",
-        forecast:          "Erweiterte Vorhersage",
-        wind:              "Wind",
-        humidity:          "Feuchtigkeit",
-        feels_like:        "Gefühlt",
-        loading:           "Atmosphäre scannen...",
-        select_city:       "Stadt auswählen",
-        seven_day:         "7-Tage-Triple-Check",
-        day:               "Tag",
-        precip:            "Niederschlag",
-        celsius:           "Celsius",
-        fahrenheit:        "Fahrenheit",
-        kelvin:            "Kelvin",
-        hourly_forecast:   "Stündliche Vorhersage",
-        search_placeholder:"Adresse, Stadt oder Postleitzahl"
+        page_title: 'Wetter Triple-Check™ System',
+        system_title: 'WETTER TRIPLE-CHECK',
+        system_subtitle: 'Mehrskalen-Telemetrie',
+        language_label: 'Sprache auswählen',
+        temperature_scales: 'Temperaturskalen',
+        time_range: 'Zeitraum',
+        search_placeholder: 'Stadt oder Postleitzahl',
+        search_label: 'Stadt oder Postleitzahl suchen',
+        clear_search: 'Suche löschen',
+        use_my_location: 'Meinen Standort nutzen',
+        locating: 'Standort wird ermittelt...',
+        searching: 'Orte werden gesucht...',
+        search_results: 'Suchergebnisse',
+        recent_locations: 'Letzte Orte',
+        no_results: 'Keine passenden Orte gefunden',
+        remove_favorite: 'Aus Verlauf entfernen',
+        your_location: 'Aktueller Standort',
+        loading: 'Atmosphäre wird gescannt...',
+        refresh: 'Aktualisieren',
+        updated_at: 'Aktualisiert',
+        cached_badge: 'Cache',
+        offline_badge: 'Offline-Cache',
+        offline_notice: 'Zuletzt gespeicherte Vorhersage wird wegen fehlender Verbindung angezeigt.',
+        retry: 'Erneut versuchen',
+        welcome_badge: 'Triple-Check™ Meteorologie',
+        welcome_title: 'Echtzeitwetter in °C, °F und Kelvin',
+        welcome_subtitle: 'Vergleichen Sie zivile und wissenschaftliche Skalen gleichzeitig mit exakter Ortszeit.',
+        quick_cities_label: 'Schnellzugriff Städte',
+        current: 'Aktuelles Wetter',
+        feels_like: 'Gefühlt',
+        wind: 'Wind',
+        gusts: 'Böen',
+        humidity: 'Feuchtigkeit',
+        uv_index: 'UV-Index',
+        uv_low: 'Niedrig',
+        uv_moderate: 'Mäßig',
+        uv_high: 'Hoch',
+        uv_very_high: 'Sehr hoch',
+        uv_extreme: 'Extrem',
+        pressure: 'Druck',
+        solar_cycle: 'Tageslicht',
+        sunrise: 'Sonnenaufgang',
+        sunset: 'Sonnenuntergang',
+        celsius: 'Celsius',
+        fahrenheit: 'Fahrenheit',
+        kelvin: 'Kelvin',
+        high_short: 'Max',
+        low_short: 'Min',
+        hourly_forecast: 'Stündliche Vorhersage',
+        now: 'Jetzt',
+        swipe_hint: 'Wischen',
+        precip: 'Niederschlag',
+        seven_day: '7-Tage-Triple-Check',
+        today: 'Heute',
+        geo_unsupported: 'Geolokalisierung wird von Ihrem Browser nicht unterstützt.',
+        geo_denied: 'Standortzugriff verweigert. Bitte suchen Sie manuell nach einer Stadt.',
+        geo_timeout: 'Zeitüberschreitung bei der Standortermittlung.',
+        geo_error: 'Ihr aktueller Standort konnte nicht ermittelt werden.',
+        fetch_error: 'Wetterdaten konnten nicht geladen werden. Bitte Verbindung prüfen.',
+        alert_thunderstorm: 'Unwetterwarnung: Schweres Gewitter',
+        alert_freezing_rain: 'Warnung vor gefrierendem Regen',
+        alert_heavy_snow: 'Warnung vor starkem Schneefall',
+        alert_heavy_rain: 'Warnung vor Starkregen',
+        alert_high_wind: 'Warnung vor schweren Sturmböen',
+        alert_extreme_heat: 'Warnung vor extremer Hitze',
+        alert_extreme_cold: 'Warnung vor extremer Kälte',
+        footer_role: 'Engineering Portfolio',
+        footer_tech: 'Erstellt mit React 19 & Tailwind CSS. Daten von Open-Meteo API.'
     }
 };

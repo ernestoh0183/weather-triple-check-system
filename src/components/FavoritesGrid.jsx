@@ -1,57 +1,60 @@
+/**
+ * FavoritesGrid.jsx — Parallel-Loaded Recent Cities Strip
+ */
+
 import { useState, useEffect } from 'react';
 import { getWeather } from '../services/weatherApi';
 import { FavoriteCityCard } from './FavoriteCityCard';
 
-/**
- * FavoritesGrid Component
- * Displays a list of saved favorite cities.
- * Fetches current weather for each favorite city on mount.
- */
-export function FavoritesGrid({ locations = [], onSelect, onRemove }) {
-    // Local state to hold the 'live' weather snap for each favorite city
+export function FavoritesGrid({ locations = [], activeCityId, lang, t, onSelect, onRemove }) {
     const [favWeather, setFavWeather] = useState({});
 
-    // Fetch weather for all favorites whenever the list changes
     useEffect(() => {
+        if (locations.length === 0) return undefined;
+        let cancelled = false;
+
         const fetchFavWeather = async () => {
-            const newData = {};
-            for (const city of locations) {
-                try {
-                    // We only need the current weather for the card preview
+            const settled = await Promise.allSettled(
+                locations.map(async (city) => {
                     const data = await getWeather(city.latitude, city.longitude);
-                    if (data && data.current) {
-                        newData[city.id] = data.current;
-                    }
-                } catch (e) {
-                    console.error("Error fetching fav weather", e);
+                    return { id: city.id, current: data?.current || null };
+                })
+            );
+            if (cancelled) return;
+            const nextMap = {};
+            settled.forEach((res) => {
+                if (res.status === 'fulfilled' && res.value.current) {
+                    nextMap[res.value.id] = res.value.current;
                 }
-            }
-            setFavWeather(newData);
+            });
+            setFavWeather(nextMap);
         };
 
-        if (locations.length > 0) {
-            fetchFavWeather();
-        }
+        fetchFavWeather();
+        return () => {
+            cancelled = true;
+        };
     }, [locations]);
 
-    if (locations.length === 0) return null; // Hide if empty in standard view
+    if (locations.length === 0) return null;
 
     return (
-        <div className="w-full flex justify-center animate-fade-in">
-            {/* Horizontal Scroll Container (Carousel) */}
-            <div className="flex flex-nowrap overflow-x-auto gap-3 pb-2 max-w-full no-scrollbar">
+        <section aria-label={t.recent_locations} className="w-full animate-fade-in">
+            <div className="flex flex-nowrap overflow-x-auto gap-2.5 pb-1 justify-start md:justify-center no-scrollbar">
                 {locations.map((city) => (
-                    <div key={city.id} className="flex-shrink-0 min-w-max">
+                    <div key={city.id} className="shrink-0">
                         <FavoriteCityCard
-                            key={city.id}
                             city={city}
                             weather={favWeather[city.id]}
+                            isActive={city.id === activeCityId}
+                            lang={lang}
+                            t={t}
                             onSelect={onSelect}
                             onRemove={onRemove}
                         />
                     </div>
                 ))}
             </div>
-        </div>
+        </section>
     );
 }

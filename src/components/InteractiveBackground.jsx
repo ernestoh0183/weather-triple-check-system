@@ -1,241 +1,211 @@
 /**
- * InteractiveBackground.jsx
- * ============================================================
- * EN: Ambient Canvas particle background animation.
- *     Creates hundreds of small dots that follow the mouse cursor
- *     and scatter/disperse when the user clicks.
- *     Uses the specific color palette: Cyan, White, Yellow, Blue.
- *     Runs on a high-performance requestAnimationFrame loop.
- *
- * ES: Animación de fondo de partículas en Canvas.
- *     Crea cientos de puntos pequeños que siguen el cursor del mouse
- *     y se dispersan cuando el usuario hace clic.
- *     Usa la paleta de colores específica: Cian, Blanco, Amarillo, Azul.
- *     Se ejecuta en un bucle requestAnimationFrame de alto rendimiento.
- * ============================================================
- * @author Rodrigo.us
- * @version 7.1
+ * InteractiveBackground.jsx — Battery & Motion-Safe Canvas Particle Field
  */
 
 import { useEffect, useRef } from 'react';
+
+const PARTICLE_COLORS = ['#38BDF8', '#F8FAFC', '#FBBF24', '#3B82F6'];
+
+class Particle {
+    constructor(x, y, width, height) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.vy = (Math.random() - 0.5) * 0.4;
+        this.size = Math.random() * 2 + 0.8;
+        this.color = PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)];
+        this.density = Math.random() * 14 + 4;
+        this.friction = 0.94;
+        this.alpha = Math.random() * 0.45 + 0.25;
+        this.boundsW = width;
+        this.boundsH = height;
+    }
+
+    setBounds(width, height) {
+        this.boundsW = width;
+        this.boundsH = height;
+    }
+
+    draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    update(pointer) {
+        const dx = pointer.x - this.x;
+        const dy = pointer.y - this.y;
+        const distance = Math.hypot(dx, dy) || 1;
+
+        if (distance < pointer.radius) {
+            const force = (pointer.radius - distance) / pointer.radius;
+            const multiplier = pointer.isClicking ? -4 : 0.35;
+            this.vx += (dx / distance) * force * this.density * multiplier * 0.1;
+            this.vy += (dy / distance) * force * this.density * multiplier * 0.1;
+        }
+
+        this.vx = (this.vx + (Math.random() - 0.5) * 0.08) * this.friction;
+        this.vy = (this.vy + (Math.random() - 0.5) * 0.08) * this.friction;
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.x < 0) {
+            this.x = 0;
+            this.vx *= -1;
+        } else if (this.x > this.boundsW) {
+            this.x = this.boundsW;
+            this.vx *= -1;
+        }
+
+        if (this.y < 0) {
+            this.y = 0;
+            this.vy *= -1;
+        } else if (this.y > this.boundsH) {
+            this.y = this.boundsH;
+            this.vy *= -1;
+        }
+    }
+}
 
 export function InteractiveBackground() {
     const canvasRef = useRef(null);
 
     useEffect(() => {
         const canvas = canvasRef.current;
+        if (!canvas) return undefined;
         const ctx = canvas.getContext('2d');
-        let animationFrameId;
+        if (!ctx) return undefined;
 
-        // Configuration
-        const colors = [
-            '#5BC0DE', // Cyan
-            '#FFFFFF', // White
-            '#FBBF24', // Yellow/Amber
-            '#3B82F6'  // Blue (Light enough to be seen on dark bg)
-        ];
-        
+        const prefersReducedMotion =
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let animationFrameId = null;
         let particles = [];
-        const numParticles = 120; // Number of dots
-        
-        // Mouse state tracking
-        let mouse = {
+        const pointer = {
             x: window.innerWidth / 2,
             y: window.innerHeight / 2,
-            radius: 150,    // Radius for repel effect
+            radius: 140,
             isClicking: false
         };
 
-        // Resize handler to keep canvas full screen
+        const createParticles = () => {
+            const count = window.innerWidth < 768 ? 32 : 75;
+            particles = Array.from(
+                { length: count },
+                () =>
+                    new Particle(
+                        Math.random() * canvas.width,
+                        Math.random() * canvas.height,
+                        canvas.width,
+                        canvas.height
+                    )
+            );
+        };
+
         const resize = () => {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            init(); // Re-initialize particles on resize to spread them out
-        };
-
-        // Mouse Event Listeners
-        const onMouseMove = (e) => {
-            mouse.x = e.clientX;
-            mouse.y = e.clientY;
-        };
-
-        const onMouseDown = () => {
-            mouse.isClicking = true;
-            mouse.radius = 300; // Increase radius to scatter widely
-        };
-
-        const onMouseUp = () => {
-            mouse.isClicking = false;
-            mouse.radius = 150; // Restore normal radius
-        };
-
-        // Touch support for mobile devices
-        const onTouchMove = (e) => {
-            if (e.touches.length > 0) {
-                mouse.x = e.touches[0].clientX;
-                mouse.y = e.touches[0].clientY;
+            if (particles.length === 0) {
+                createParticles();
+            } else {
+                particles.forEach((p) => p.setBounds(canvas.width, canvas.height));
             }
         };
 
-        window.addEventListener('resize', resize);
-        window.addEventListener('mousemove', onMouseMove);
-        window.addEventListener('mousedown', onMouseDown);
-        window.addEventListener('mouseup', onMouseUp);
-        window.addEventListener('touchmove', onTouchMove);
-        window.addEventListener('touchstart', onMouseDown);
-        window.addEventListener('touchend', onMouseUp);
-
-        // Particle Class
-        class Particle {
-            constructor(x, y) {
-                this.x = x;
-                this.y = y;
-                // Base positions are used to wander around
-                this.baseX = x;
-                this.baseY = y;
-                
-                // Random size between 1.5px and 3.5px
-                this.size = Math.random() * 2 + 1.5;
-                
-                // Random color from pallete
-                this.color = colors[Math.floor(Math.random() * colors.length)];
-                
-                // Physics properties
-                this.density = (Math.random() * 30) + 1;
-                this.friction = 0.92;
-                this.vx = 0;
-                this.vy = 0;
-            }
-
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.closePath();
-                ctx.fillStyle = this.color;
-                // Adding a slight glow to each dot
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = this.color;
-                ctx.fill();
-            }
-
-            update() {
-                // Vector pointing from particle to mouse
-                let dx = mouse.x - this.x;
-                let dy = mouse.y - this.y;
-                let distance = Math.sqrt(dx * dx + dy * dy);
-                
-                // Normalize the direction vector
-                let forceDirectionX = dx / distance;
-                let forceDirectionY = dy / distance;
-
-                // Max distance, past that the force is 0
-                let maxDistance = mouse.radius;
-                // Force gets stronger as it gets closer 
-                let force = (maxDistance - distance) / maxDistance;
-                
-                // Direction of force: 
-                // If clicking, REPEL (scatter). 
-                // If not clicking, ATTRACT (follow) slightly if far, or just idle.
-                // To create the "follow mouse" effect, we apply a gentle pull towards the mouse globally,
-                // but if it gets too close, it swirls.
-                
-                let directionMultiplier = mouse.isClicking ? -5 : 0.5;
-
-                // Application of force based on distance
-                if (distance < mouse.radius) {
-                    this.vx += forceDirectionX * force * this.density * directionMultiplier;
-                    this.vy += forceDirectionY * force * this.density * directionMultiplier;
-                } else {
-                    // Gentle global attraction to mouse so they "follow" over time
-                    // Very weak force so it looks like a swarm
-                    if (!mouse.isClicking) {
-                        this.vx += dx * 0.0001 * this.density;
-                        this.vy += dy * 0.0001 * this.density;
-                    }
-                }
-
-                // Add some wandering/noise so they aren't static
-                this.vx += (Math.random() - 0.5) * 0.2;
-                this.vy += (Math.random() - 0.5) * 0.2;
-
-                // Apply friction
-                this.vx *= this.friction;
-                this.vy *= this.friction;
-
-                // Move particle
-                this.x += this.vx;
-                this.y += this.vy;
-
-                // Boundary collision (bounce off walls gently)
-                if (this.x < 0) { this.x = 0; this.vx *= -1; }
-                if (this.x > canvas.width) { this.x = canvas.width; this.vx *= -1; }
-                if (this.y < 0) { this.y = 0; this.vy *= -1; }
-                if (this.y > canvas.height) { this.y = canvas.height; this.vy *= -1; }
-            }
-        }
-
-        const init = () => {
-            particles = [];
-            for (let i = 0; i < numParticles; i++) {
-                // Spawn randomly across the screen initially
-                let x = Math.random() * canvas.width;
-                let y = Math.random() * canvas.height;
-                particles.push(new Particle(x, y));
+        const drawStaticFrame = () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i += 1) {
+                particles[i].draw(ctx);
             }
         };
 
         const animate = () => {
-            // Semi-transparent clear for trailing effect (optional, set alpha 1 for sharp dots)
+            if (document.hidden) return;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            for (let i = 0; i < particles.length; i++) {
-                particles[i].update();
-                particles[i].draw();
+            for (let i = 0; i < particles.length; i += 1) {
+                particles[i].update(pointer);
+                particles[i].draw(ctx);
             }
             animationFrameId = requestAnimationFrame(animate);
         };
 
-        // Start
-        resize(); // sets dimensions and calls init
-        animate();
+        const onMouseMove = (e) => {
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+        };
+        const onPointerDown = () => {
+            pointer.isClicking = true;
+            pointer.radius = 240;
+        };
+        const onPointerUp = () => {
+            pointer.isClicking = false;
+            pointer.radius = 140;
+        };
+        const onTouchMove = (e) => {
+            if (e.touches.length > 0) {
+                pointer.x = e.touches[0].clientX;
+                pointer.y = e.touches[0].clientY;
+            }
+        };
+        const onVisibilityChange = () => {
+            if (prefersReducedMotion) return;
+            if (document.hidden && animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            } else if (!document.hidden && !animationFrameId) {
+                animationFrameId = requestAnimationFrame(animate);
+            }
+        };
 
-        // Cleanup
+        resize();
+
+        if (prefersReducedMotion) {
+            drawStaticFrame();
+            window.addEventListener('resize', () => {
+                resize();
+                drawStaticFrame();
+            });
+            return () => {
+                window.removeEventListener('resize', resize);
+            };
+        }
+
+        animationFrameId = requestAnimationFrame(animate);
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', onMouseMove, { passive: true });
+        window.addEventListener('mousedown', onPointerDown, { passive: true });
+        window.addEventListener('mouseup', onPointerUp, { passive: true });
+        window.addEventListener('touchmove', onTouchMove, { passive: true });
+        window.addEventListener('touchstart', onPointerDown, { passive: true });
+        window.addEventListener('touchend', onPointerUp, { passive: true });
+        document.addEventListener('visibilitychange', onVisibilityChange);
+
         return () => {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
             window.removeEventListener('resize', resize);
             window.removeEventListener('mousemove', onMouseMove);
-            window.removeEventListener('mousedown', onMouseDown);
-            window.removeEventListener('mouseup', onMouseUp);
+            window.removeEventListener('mousedown', onPointerDown);
+            window.removeEventListener('mouseup', onPointerUp);
             window.removeEventListener('touchmove', onTouchMove);
-            window.removeEventListener('touchstart', onMouseDown);
-            window.removeEventListener('touchend', onMouseUp);
-            cancelAnimationFrame(animationFrameId);
+            window.removeEventListener('touchstart', onPointerDown);
+            window.removeEventListener('touchend', onPointerUp);
+            document.removeEventListener('visibilitychange', onVisibilityChange);
         };
     }, []);
 
-    const styles = {
-        wrapper: {
-            position: 'fixed',
-            inset: 0,
-            overflow: 'hidden',
-            zIndex: -1,
-            pointerEvents: 'none', // Allow clicks to pass through to underlying UI
-            background: 'linear-gradient(-45deg, #00102b, #00205B, #003070, #001a4d)',
-            backgroundSize: '400% 400%',
-            animation: 'bgGradient 15s ease infinite',
-        },
-        canvas: {
-            display: 'block',
-            width: '100%',
-            height: '100%',
-            pointerEvents: 'auto', // We need events on the canvas wrapper or capture them from window
-            // Setting the canvas to pointer-events none allows the window listeners to catch mouse movements 
-            // from Anywhere on the page without blocking button clicks.
-        }
-    };
-
     return (
-        <div style={styles.wrapper}>
-            <canvas ref={canvasRef} style={{...styles.canvas, pointerEvents: 'none'}} />
+        <div
+            aria-hidden="true"
+            className="fixed inset-0 -z-10 pointer-events-none overflow-hidden"
+        >
+            <canvas ref={canvasRef} className="block w-full h-full pointer-events-none" />
         </div>
     );
 }

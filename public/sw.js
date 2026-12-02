@@ -1,74 +1,63 @@
 /**
  * Service Worker (sw.js)
- * Enables PWA Offline Support and caching for key assets.
- * Cache Strategy: 
- * - HTML: Network First (Freshness)
- * - Assets: Cache First (Speed)
+ * Safe production-only offline shell caching.
+ * Explicitly bypasses cross-origin API requests so live weather calls stay fresh.
  */
-const CACHE_NAME = "rodrigo-weather-v2";
-const urlsToCache = ["/", "/index.html", "/manifest.json"];
+const CACHE_NAME = 'triple-check-weather-v3';
+const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/favicon.svg'];
 
-// INSTALL: Cache core files
-self.addEventListener("install", (event) => {
-    self.skipWaiting(); // Force activation immediately
+self.addEventListener('install', (event) => {
+    self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            console.log("[SW] Caching core assets");
-            return cache.addAll(urlsToCache);
-        })
+        caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.addAll(CORE_ASSETS))
+            .catch(() => {})
     );
 });
 
-// ACTIVATE: Clean up old caches
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
     event.waitUntil(
-        caches.keys().then((cacheNames) => {
-            return Promise.all(
-                cacheNames.map((cache) => {
-                    if (cache !== CACHE_NAME) {
-                        console.log("[SW] Clearing old cache:", cache);
-                        return caches.delete(cache);
-                    }
-                })
-            );
-        })
+        caches.keys().then((keys) =>
+            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        )
     );
-    self.clients.claim(); // Take control of open clients
+    self.clients.claim();
 });
 
-// FETCH: Smart Strategy
-self.addEventListener("fetch", (event) => {
-    const request = event.request;
+self.addEventListener('fetch', (event) => {
+    const { request } = event;
+    if (request.method !== 'GET') return;
 
-    // STRATEGY 1: Network First for HTML (Navigation)
-    // Ensures user always gets the latest version of the app
-    if (request.mode === "navigate") {
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) {
+        return; // Never intercept Open-Meteo / Nominatim / BigDataCloud APIs
+    }
+
+    if (request.mode === 'navigate') {
         event.respondWith(
             fetch(request)
-                .then((networkResponse) => {
-                    return caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(request, networkResponse.clone());
-                        return networkResponse;
-                    });
+                .then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+                    return res;
                 })
-                .catch(() => {
-                    return caches.match(request); // Fallback to offline cache
-                })
+                .catch(async () => (await caches.match(request)) || (await caches.match('/index.html')))
         );
         return;
     }
 
-    // STRATEGY 2: Cache First for Assets (Images, JS, CSS)
-    // Speeds up loading by using cached version if available
     event.respondWith(
-        caches.match(request).then((cachedResponse) => {
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-            return fetch(request).then((networkResponse) => {
-                // Optional: Dynamic caching for new assets could go here
-                return networkResponse;
-            });
-        })
+        caches.match(request).then(
+            (cached) =>
+                cached ||
+                fetch(request).then((res) => {
+                    if (res.ok) {
+                        const copy = res.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+                    }
+                    return res;
+                })
+        )
     );
 });

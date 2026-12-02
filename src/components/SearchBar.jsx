@@ -1,154 +1,250 @@
 /**
- * SearchBar.jsx
+ * SearchBar.jsx — Mobile-First Accessible Geocoding & GPS Search Bar
  * ============================================================
- * EN: Search bar component for the Triple-Check™ weather app.
- *     Provides a debounced city search input that queries the
- *     Open-Meteo geocoding API and displays results in a dropdown.
- *     Also shows recent search history when no results are active.
- *     Includes a geo-location button for one-tap "My Location" access.
- *
- * ES: Componente de barra de búsqueda para la app del clima Triple-Check™.
- *     Provee una entrada de búsqueda de ciudades con debounce que consulta
- *     la API de geocodificación de Open-Meteo y muestra resultados en un dropdown.
- *     También muestra el historial de búsqueda reciente cuando no hay resultados activos.
- *     Incluye un botón de geolocalización para acceso de un toque a "Mi Ubicación".
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
- *
- * @param {Function} onSearch         - EN: Async function to query the geocoding API.
- *                                      ES: Función asíncrona para consultar la API de geocodificación.
- * @param {Function} onSelect         - EN: Callback invoked when the user picks a city.
- *                                      ES: Callback invocado cuando el usuario selecciona una ciudad.
- * @param {Array}    recentLocations  - EN: Array of up to 5 recently searched city objects.
- *                                      ES: Arreglo de hasta 5 objetos de ciudades buscadas recientemente.
- * @param {Object}   t                - EN: Active translation dictionary from i18n.js.
- *                                      ES: Diccionario de traducciones activo de i18n.js.
+ * - 16px input font-size prevents automatic zoom on iOS Safari
+ * - 44x44px touch targets for Clear and GPS buttons
+ * - Outside pointerdown & Escape close dropdown reliably
+ * - Full keyboard navigation (ArrowUp/ArrowDown/Enter/Escape)
  */
 
 import { useState, useRef, useEffect } from 'react';
-import { Search, MapPin, History } from 'lucide-react';
+import { Search, MapPin, History, X, Loader2 } from 'lucide-react';
+import { formatCountryName } from '../utils/i18n';
 
-export function SearchBar({ onSearch, onSelect, recentLocations, t }) {
-    const [query, setQuery] = useState('');        // EN: Controlled input value / ES: Valor de entrada controlado
-    const [results, setResults] = useState([]);    // EN: Search results from geocoding API / ES: Resultados de búsqueda de la API de geocodificación
-    const [isOpen, setIsOpen] = useState(false);   // EN: Controls dropdown visibility / ES: Controla la visibilidad del dropdown
-    const wrapperRef = useRef(null);               // EN: Ref to the wrapper div (for future click-outside handling) / ES: Ref al div contenedor (para futura gestión de click-afuera)
+export function SearchBar({ onSearch, onSelect, onLocate, locating, recentLocations, lang, t }) {
+    const [query, setQuery] = useState('');
+    const [results, setResults] = useState([]);
+    const [searching, setSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const [highlightedIndex, setHighlightedIndex] = useState(-1);
+    const wrapperRef = useRef(null);
+    const inputRef = useRef(null);
 
-    // --------------------------------------------------------
-    // EN: Debounce the search query to avoid hitting the API on
-    //     every single keystroke. 400ms delay is a good UX balance.
-    // ES: Aplica debounce a la consulta de búsqueda para evitar golpear la API
-    //     en cada tecla presionada. Un retraso de 400ms es un buen balance de UX.
-    // --------------------------------------------------------
+    const activeList = query.trim().length >= 2 ? results : recentLocations;
+
     useEffect(() => {
+        const clean = query.trim();
+        if (clean.length < 2) {
+            return undefined;
+        }
+
+        let cancelled = false;
         const timer = setTimeout(async () => {
-            if (query.length >= 2) {
-                const data = await onSearch(query);
+            setSearching(true);
+            const data = await onSearch(clean, lang);
+            if (!cancelled) {
                 setResults(data);
+                setHasSearched(true);
+                setSearching(false);
+                setHighlightedIndex(-1);
                 setIsOpen(true);
-            } else {
-                // EN: Clear results for short queries to keep the dropdown clean.
-                // ES: Limpia los resultados para consultas cortas para mantener el dropdown limpio.
-                setResults([]);
             }
-        }, 400);
-        // EN: Cleanup — clears the previous timer on each re-render.
-        // ES: Limpieza — cancela el temporizador anterior en cada re-renderizado.
-        return () => clearTimeout(timer);
-    }, [query, onSearch]);
+        }, 350);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [query, lang, onSearch]);
+
+    const handleQueryChange = (nextVal) => {
+        setQuery(nextVal);
+        if (nextVal.trim().length < 2) {
+            setResults([]);
+            setHasSearched(false);
+            setSearching(false);
+            setHighlightedIndex(-1);
+        }
+    };
+
+    // Close dropdown on outside tap/click
+    useEffect(() => {
+        const handleOutsidePointer = (event) => {
+            if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('pointerdown', handleOutsidePointer);
+        return () => document.removeEventListener('pointerdown', handleOutsidePointer);
+    }, []);
+
+    const handleSelectCity = (city) => {
+        onSelect(city);
+        setIsOpen(false);
+        setQuery('');
+        setResults([]);
+        setHasSearched(false);
+        setHighlightedIndex(-1);
+        inputRef.current?.blur();
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+            setIsOpen(false);
+            return;
+        }
+        if (!isOpen || activeList.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setHighlightedIndex((prev) => (prev + 1) % activeList.length);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setHighlightedIndex((prev) => (prev - 1 + activeList.length) % activeList.length);
+        } else if (e.key === 'Enter' && highlightedIndex >= 0 && activeList[highlightedIndex]) {
+            e.preventDefault();
+            handleSelectCity(activeList[highlightedIndex]);
+        }
+    };
+
+    const showDropdown =
+        isOpen &&
+        (searching ||
+            results.length > 0 ||
+            (query.trim().length >= 2 && hasSearched) ||
+            (query.trim().length < 2 && recentLocations.length > 0));
 
     return (
-        <div className="glass-input-wrapper" ref={wrapperRef}>
-            {/* EN: Input row — search icon + text field + geo button
-                ES: Fila de entrada — icono de búsqueda + campo de texto + botón geo */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <Search className="search-icon" size={18} />
-                <input
-                    type="text"
-                    className="glass-input h-10 py-1.5 text-sm placeholder:text-sm"
-                    placeholder={t?.search_placeholder || 'Address, City or Zip Code'}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onFocus={() => setIsOpen(true)}
-                    style={{ paddingRight: '3.5rem' }} // EN: Reserve space for geo button / ES: Reserva espacio para el botón de geo
+        <div className="relative w-full max-w-2xl mx-auto z-40" ref={wrapperRef}>
+            <div className="relative flex items-center bg-[#071533]/85 backdrop-blur-xl border border-sky-400/35 focus-within:border-sky-400 focus-within:shadow-[0_0_20px_rgba(56,189,248,0.22)] rounded-2xl transition-all">
+                <Search
+                    size={18}
+                    aria-hidden="true"
+                    className="ml-4 text-sky-400 shrink-0 pointer-events-none"
                 />
 
-                {/* EN: GEOLOCATION BUTTON — uses browser Geolocation API to get user coordinates.
-                    ES: BOTÓN DE GEOLOCALIZACIÓN — usa la API de Geolocalización del navegador para obtener las coordenadas del usuario. */}
+                <input
+                    ref={inputRef}
+                    type="search"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showDropdown}
+                    aria-controls="city-search-listbox"
+                    aria-label={t.search_label}
+                    value={query}
+                    onChange={(e) => handleQueryChange(e.target.value)}
+                    onFocus={() => setIsOpen(true)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={t.search_placeholder}
+                    className="w-full min-h-[48px] bg-transparent border-0 text-base text-white placeholder:text-slate-400 px-3 py-2.5 outline-none [&::-webkit-search-cancel-button]:hidden"
+                />
+
+                {query.length > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setQuery('');
+                            setResults([]);
+                            setHasSearched(false);
+                            inputRef.current?.focus();
+                        }}
+                        aria-label={t.clear_search}
+                        title={t.clear_search}
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-300 hover:text-white rounded-xl transition-colors cursor-pointer shrink-0"
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                )}
+
                 <button
+                    type="button"
                     onClick={() => {
-                        if (navigator.geolocation) {
-                            navigator.geolocation.getCurrentPosition(
-                                (pos) => onSelect({
-                                    latitude: pos.coords.latitude,
-                                    longitude: pos.coords.longitude
-                                }),
-                                // EN: On permission denied or error, log silently.
-                                // ES: Al denegar permiso o error, registrar silenciosamente.
-                                (err) => console.error('[SearchBar] Geolocation error:', err)
-                            );
-                        }
+                        setIsOpen(false);
+                        onLocate();
                     }}
-                    className="absolute right-2 p-2 text-cyan hover:text-white transition-colors hover:bg-white/10 rounded-full"
-                    title="Use my location / Usar mi ubicación"
+                    disabled={locating}
+                    aria-label={t.use_my_location}
+                    title={t.use_my_location}
+                    className="min-h-[44px] min-w-[44px] mr-1 inline-flex items-center justify-center rounded-xl text-sky-300 hover:text-white hover:bg-sky-400/15 disabled:opacity-60 transition-colors cursor-pointer shrink-0"
                 >
-                    <MapPin size={20} />
+                    {locating ? (
+                        <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                        <MapPin size={20} aria-hidden="true" />
+                    )}
                 </button>
             </div>
 
-            {/* EN: RESULTS DROPDOWN — visible only when isOpen is true.
-                ES: DROPDOWN DE RESULTADOS — visible solo cuando isOpen es verdadero. */}
-            {isOpen && (
-                <div className="search-dropdown">
-
-                    {/* EN: API Search Results — shown when the geocoding API returns matches.
-                        ES: Resultados de la API de búsqueda — mostrados cuando la API de geocodificación retorna coincidencias. */}
-                    {results.length > 0 && (
-                        <div>
-                            <div className="search-section-title">Search Results</div>
-                            {results.map(city => (
-                                <button
-                                    key={city.id}
-                                    onClick={() => {
-                                        onSelect(city);
-                                        setIsOpen(false);
-                                        setQuery(''); // EN: Clear field after selection / ES: Limpia el campo después de seleccionar
-                                    }}
-                                    className="search-result-item"
-                                >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                        <MapPin size={16} className="text-cyan" />
-                                        <div className="search-result-info">
-                                            <span className="search-result-name">{city.name}</span>
-                                            <span className="search-result-sub">{city.admin1}, {city.country}</span>
-                                        </div>
-                                    </div>
-                                </button>
-                            ))}
+            {showDropdown && (
+                <div
+                    id="city-search-listbox"
+                    role="listbox"
+                    className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#07132b]/95 backdrop-blur-xl border border-sky-400/30 shadow-2xl overflow-hidden z-40"
+                >
+                    {searching && (
+                        <div className="px-4 py-3.5 flex items-center gap-2.5 text-sm text-sky-300">
+                            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                            <span>{t.searching}</span>
                         </div>
                     )}
 
-                    {/* EN: Recent History — shown as a fallback when there are no live search results.
-                        ES: Historial reciente — mostrado como fallback cuando no hay resultados de búsqueda activos. */}
-                    {results.length === 0 && recentLocations.length > 0 && (
-                        <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                            <div className="search-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <History size={12} /> Recent Locations
+                    {!searching && results.length > 0 && (
+                        <div>
+                            <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-sky-300 bg-white/5">
+                                {t.search_results}
                             </div>
-                            {recentLocations.map(city => (
-                                <button
-                                    key={`hist-${city.id}`}
-                                    onClick={() => {
-                                        onSelect(city);
-                                        setIsOpen(false);
-                                    }}
-                                    className="search-result-item"
-                                >
-                                    <span style={{ fontWeight: 500, color: 'rgba(255,255,255,0.8)' }}>{city.name}</span>
-                                    <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.3)' }}>{city.country_code}</span>
-                                </button>
-                            ))}
+                            {results.map((city, idx) => {
+                                const localizedCountry = formatCountryName(city.country_code, city.country, lang);
+                                const subtitle = [city.admin1, localizedCountry, city.postcodes?.[0]]
+                                    .filter(Boolean)
+                                    .join(', ');
+                                return (
+                                    <button
+                                        key={city.id}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={idx === highlightedIndex}
+                                        onClick={() => handleSelectCity(city)}
+                                        className={`w-full min-h-[48px] px-4 py-2.5 flex items-center gap-3 text-left border-t border-white/5 transition-colors cursor-pointer ${
+                                            idx === highlightedIndex ? 'bg-sky-400/15' : 'hover:bg-white/10'
+                                        }`}
+                                    >
+                                        <MapPin size={16} className="text-sky-400 shrink-0" aria-hidden="true" />
+                                        <div className="flex flex-col min-w-0">
+                                            <span className="text-sm font-bold text-white truncate">{city.name}</span>
+                                            {subtitle && (
+                                                <span className="text-xs text-slate-300 truncate">{subtitle}</span>
+                                            )}
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {!searching && query.trim().length >= 2 && hasSearched && results.length === 0 && (
+                        <div className="px-4 py-4 text-sm text-slate-300 text-center">
+                            {t.no_results}
+                        </div>
+                    )}
+
+                    {!searching && query.trim().length < 2 && results.length === 0 && recentLocations.length > 0 && (
+                        <div>
+                            <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-sky-300 bg-white/5 flex items-center gap-2">
+                                <History size={13} aria-hidden="true" />
+                                <span>{t.recent_locations}</span>
+                            </div>
+                            {recentLocations.map((city, idx) => {
+                                const sub = [city.admin1, city.country_code || city.country]
+                                    .filter(Boolean)
+                                    .join(', ');
+                                return (
+                                    <button
+                                        key={`hist-${city.id}`}
+                                        type="button"
+                                        role="option"
+                                        aria-selected={idx === highlightedIndex}
+                                        onClick={() => handleSelectCity(city)}
+                                        className={`w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between gap-3 text-left border-t border-white/5 transition-colors cursor-pointer ${
+                                            idx === highlightedIndex ? 'bg-sky-400/15' : 'hover:bg-white/10'
+                                        }`}
+                                    >
+                                        <span className="text-sm font-semibold text-white truncate">{city.name}</span>
+                                        {sub && <span className="text-xs text-slate-300 shrink-0">{sub}</span>}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

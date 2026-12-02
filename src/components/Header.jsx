@@ -1,59 +1,58 @@
 /**
- * Header.jsx
- * ============================================================
- * EN: Application header component for the Triple-Check™ Weather System.
- *     Renders the Rodrigo.us branding (logo + name link) on the left,
- *     the system title in the center-right (desktop only), and the
- *     LanguageSelector dropdown on the far right.
- *
- * ES: Componente de encabezado de la aplicación del Sistema de Clima Triple-Check™.
- *     Renderiza la marca Rodrigo.us (logo + enlace de nombre) a la izquierda,
- *     el título del sistema al centro-derecha (solo en escritorio), y el
- *     dropdown de selección de idioma en el extremo derecho.
- * ============================================================
- * @author Rodrigo.us
- * @version 7.0
- *
- * @param {string}   lang    - EN: Active language code (e.g. 'EN', 'ES').
- *                             ES: Código de idioma activo (ej. 'EN', 'ES').
- * @param {Function} setLang - EN: Setter to change the active language.
- *                             ES: Setter para cambiar el idioma activo.
- * @param {Object}   t       - EN: Active translation dictionary (passed down for potential future use).
- *                             ES: Diccionario de traducciones activo (pasado hacia abajo para posible uso futuro).
+ * Header.jsx — Responsive Mobile-First Header
  */
 
+import { RefreshCw } from 'lucide-react';
 import logo from '../assets/logo.jpg';
 import { LanguageSelector } from './LanguageSelector';
 
-export function Header({ lang, setLang, t }) {
+export function Header({ lang, setLang, t, onRefresh, canRefresh, loading }) {
     return (
-        <header className="flex justify-between items-center w-full py-2">
-
-            {/* EN: LEFT — Rodrigo.us branding link. Entire block (logo + name) is clickable.
-                ES: IZQUIERDA — Enlace de marca Rodrigo.us. Todo el bloque (logo + nombre) es clickeable. */}
-            <a href="https://rodrigo.us" className="flex items-center gap-2 md:gap-4 hover:opacity-80 transition-opacity">
-                {/* EN: Circular logo image — smaller on mobile, larger on desktop.
-                    ES: Imagen circular del logo — más pequeña en móvil, más grande en escritorio. */}
-                <img src={logo} alt="Rodrigo.us Logo" className="header-logo shadow-lg h-6 w-6 md:h-8 md:w-8 rounded-full" />
-                {/* EN: Brand name — reduced font size on mobile (text-sm) for compact header feel.
-                    ES: Nombre de marca — tamaño de fuente reducido en móvil (text-sm) para un encabezado compacto. */}
-                <h1 className="text-white font-bold text-sm md:text-3xl uppercase font-sans tracking-wide">
-                    RODRIGO.US
-                </h1>
+        <header className="relative z-50 flex items-center justify-between gap-3 w-full py-1">
+            <a
+                href="https://rodrigo.us"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2.5 sm:gap-3 no-underline text-white hover:opacity-90 transition-opacity min-h-[44px]"
+            >
+                <img
+                    src={logo}
+                    alt="Rodrigo.us Logo"
+                    className="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border border-sky-400/40 shadow-md shrink-0"
+                />
+                <div className="flex flex-col leading-tight">
+                    <span className="text-white font-extrabold text-sm sm:text-lg tracking-wide uppercase">
+                        RODRIGO<span className="text-sky-400">.US</span>
+                    </span>
+                    <span className="text-[11px] font-mono-tech text-sky-300/90 tracking-wider uppercase sm:hidden">
+                        Triple-Check™
+                    </span>
+                </div>
             </a>
 
-            {/* EN: RIGHT — System title (desktop only) + language selector.
-                ES: DERECHA — Título del sistema (solo escritorio) + selector de idioma. */}
-            <div className="flex items-center gap-6">
-                {/* EN: System title — hidden on mobile to save header space.
-                    ES: Título del sistema — oculto en móvil para ahorrar espacio en el encabezado. */}
-                <h2 className="hidden md:block text-cyan text-lg md:text-3xl font-mono tracking-widest font-bold opacity-80">
-                    WEATHER TRIPLE-CHECK SYSTEM
-                </h2>
+            <div className="hidden md:flex flex-col items-center text-center pointer-events-none select-none">
+                <span className="text-sky-300 font-mono-tech text-sm lg:text-base font-bold tracking-[0.22em] uppercase">
+                    {t.system_title}
+                </span>
+                <span className="text-[11px] text-slate-300/80 tracking-widest uppercase">
+                    {t.system_subtitle}
+                </span>
+            </div>
 
-                {/* EN: Custom language dropdown — see LanguageSelector.jsx for full implementation.
-                    ES: Dropdown de idioma personalizado — ver LanguageSelector.jsx para implementación completa. */}
-                <LanguageSelector lang={lang} setLang={setLang} />
+            <div className="flex items-center gap-2">
+                {canRefresh && (
+                    <button
+                        type="button"
+                        onClick={onRefresh}
+                        disabled={loading}
+                        aria-label={t.refresh}
+                        title={t.refresh}
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-slate-900/75 border border-sky-400/30 text-sky-300 hover:bg-slate-900 hover:border-sky-400/70 disabled:opacity-50 transition-colors cursor-pointer"
+                    >
+                        <RefreshCw size={18} className={loading ? 'animate-spin' : ''} aria-hidden="true" />
+                    </button>
+                )}
+                <LanguageSelector lang={lang} setLang={setLang} t={t} />
             </div>
         </header>
     );
